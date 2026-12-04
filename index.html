@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assignment Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Layout: one narrow column. Deadline strip up top, then collapsible sections
+   of checkable work, split into two tracks (LaunchCode and UT Austin). */
+:root {
+  --bg: #f3f5f6;
+  --surface: #ffffff;
+  --surface-sunk: #eceff1;
+  --line: #d9e0e4;
+  --line-strong: #c3ced4;
+  --ink: #16222b;
+  --muted: #5d6f7c;
+  --faint: #8798a3;
+  --accent: #0f6d8a;
+  --accent-soft: #e3f0f5;
+  --urgent: #a8401c;
+  --urgent-soft: #fbe9e2;
+  --warn: #8a6410;
+  --warn-soft: #faf0d9;
+  --done: #2a6f4a;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f151a;
+    --surface: #18212a;
+    --surface-sunk: #131b22;
+    --line: #2a3843;
+    --line-strong: #3a4b58;
+    --ink: #e2eaef;
+    --muted: #94a7b4;
+    --faint: #6f8392;
+    --accent: #4fb6d6;
+    --accent-soft: #11313d;
+    --urgent: #ef9474;
+    --urgent-soft: #3a1d12;
+    --warn: #d9ad50;
+    --warn-soft: #332814;
+    --done: #63c08c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f151a;
+  --surface: #18212a;
+  --surface-sunk: #131b22;
+  --line: #2a3843;
+  --line-strong: #3a4b58;
+  --ink: #e2eaef;
+  --muted: #94a7b4;
+  --faint: #6f8392;
+  --accent: #4fb6d6;
+  --accent-soft: #11313d;
+  --urgent: #ef9474;
+  --urgent-soft: #3a1d12;
+  --warn: #d9ad50;
+  --warn-soft: #332814;
+  --done: #63c08c;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 880px; margin: 0 auto; padding: 32px 16px 80px; }
+
+h1, h2, h3, .tile__num { font-family: Archivo, ui-sans-serif, system-ui, sans-serif; }
+h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 4px; text-wrap: balance; }
+.sub { color: var(--muted); margin: 0 0 28px; }
+
+/* Progress header */
+.progress { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.progress__count { font-family: Archivo, sans-serif; font-size: 2.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.progress__of { color: var(--muted); font-size: 1rem; }
+.bar { height: 8px; border-radius: 99px; background: var(--surface-sunk); overflow: hidden; border: 1px solid var(--line); }
+.bar__fill { height: 100%; width: 0%; background: var(--accent); transition: width .25s ease; }
+@media (prefers-reduced-motion: reduce) { .bar__fill { transition: none; } }
+
+/* Deadline strip */
+.dates { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 24px 0 32px; }
+@media (min-width: 620px) { .dates { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 900px) { .dates { grid-template-columns: repeat(4, 1fr); } }
+.tile {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 14px 16px; border-left: 3px solid var(--line-strong);
+}
+.tile--urgent { border-left-color: var(--urgent); background: var(--urgent-soft); }
+.tile--warn { border-left-color: var(--warn); }
+.tile__num { font-size: 1.4rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile__lab { font-size: .8125rem; color: var(--muted); margin-top: 2px; }
+.tile--urgent .tile__lab { color: var(--urgent); }
+
+/* Controls */
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 24px; }
+.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
+.seg button {
+  font: inherit; font-size: .875rem; padding: 6px 13px; border: 0; cursor: pointer;
+  background: var(--surface); color: var(--muted); border-right: 1px solid var(--line);
+}
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.linkbtn {
+  font: inherit; font-size: .875rem; padding: 6px 12px; cursor: pointer;
+  background: var(--surface); color: var(--muted);
+  border: 1px solid var(--line-strong); border-radius: 8px;
+}
+.linkbtn:hover { color: var(--accent); border-color: var(--accent); }
+.sync { margin-left: auto; font-size: .8125rem; color: var(--faint); display: flex; align-items: center; gap: 6px; }
+.dot { width: 7px; height: 7px; border-radius: 99px; background: var(--faint); flex: none; }
+.sync[data-state="ok"] .dot { background: var(--done); }
+.sync[data-state="off"] .dot { background: var(--warn); }
+
+/* Track heading, above each run of sections */
+.track {
+  display: flex; align-items: baseline; gap: 10px;
+  margin: 34px 0 14px; padding-bottom: 8px;
+  border-bottom: 2px solid var(--line-strong);
+}
+.track:first-child { margin-top: 0; }
+.track h2 { margin: 0; font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.01em; }
+.track__tally { margin-left: auto; font-size: .8125rem; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+/* Collapsible sections */
+.group { margin-bottom: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.group__head {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  font: inherit; text-align: left; cursor: pointer;
+  background: var(--surface-sunk); border: 0; border-bottom: 1px solid var(--line);
+  padding: 10px 14px; color: var(--ink);
+}
+.group__head:hover { color: var(--accent); }
+.group__head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.group--closed .group__head { border-bottom: 0; }
+.group__caret {
+  flex: none; width: 9px; height: 9px; margin-right: 2px;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform .15s ease;
+}
+.group--closed .group__caret { transform: rotate(-45deg) translate(-1px, -1px); }
+@media (prefers-reduced-motion: reduce) { .group__caret { transition: none; } }
+.group__name { font-size: .8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; }
+.group__tally { margin-left: auto; font-size: .8125rem; color: var(--faint); font-variant-numeric: tabular-nums; flex: none; }
+.group__bar { flex: none; width: 54px; height: 5px; border-radius: 99px; background: var(--line); overflow: hidden; margin-left: auto; }
+.group__bar i { display: block; height: 100%; background: var(--done); }
+.group__tally { margin-left: 0; }
+.group__body { padding: 10px; }
+.group--closed .group__body { display: none; }
+
+/* Rows */
+.row {
+  display: flex; gap: 12px; align-items: flex-start;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 9px;
+  padding: 11px 13px; margin-bottom: 6px;
+  cursor: pointer;
+}
+.row:last-child { margin-bottom: 0; }
+.row:hover { border-color: var(--accent); }
+.row:hover .box span { border-color: var(--accent); }
+.row--urgent { border-left: 3px solid var(--urgent); }
+.row--soon { border-left: 3px solid var(--warn); }
+.row.is-done { background: var(--surface-sunk); border-color: var(--line); }
+.row.is-done .row__name { text-decoration: line-through; color: var(--faint); }
+.row.is-done .row__note, .row.is-done .badge { opacity: .5; }
+
+.box { position: relative; flex: none; padding-top: 1px; }
+.box input { position: absolute; opacity: 0; width: 20px; height: 20px; margin: 0; cursor: pointer; }
+.box span {
+  display: block; width: 20px; height: 20px; border-radius: 5px;
+  border: 1.5px solid var(--line-strong); background: var(--surface);
+}
+.box input:checked + span { background: var(--done); border-color: var(--done); }
+.box input:checked + span::after {
+  content: ""; position: absolute; left: 7px; top: 3px; width: 5px; height: 10px;
+  border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(42deg);
+}
+.box input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.row__body { min-width: 0; flex: 1; }
+.row__name { font-weight: 600; }
+.row__name a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--line-strong); }
+.row__name a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.row__note { font-size: .875rem; color: var(--muted); margin-top: 3px; }
+.row__meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.badge {
+  font-size: .75rem; padding: 1px 8px; border-radius: 99px;
+  border: 1px solid var(--line-strong); color: var(--muted); background: var(--surface);
+  white-space: nowrap;
+}
+.badge--view { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.badge--urgent { border-color: var(--urgent); color: var(--urgent); background: var(--urgent-soft); }
+.badge--warn { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
+.badge--big { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+
+.empty { color: var(--faint); font-size: .9375rem; padding: 10px 2px; }
+footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line); font-size: .8125rem; color: var(--faint); }
+footer p { margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Assignment tracker</h1>
+  <p class="sub">LaunchCode SWD section 2608 and UT Austin MSDS, Fall 2026. Ticks are saved, so this page keeps its place between visits.</p>
+
+  <div class="progress">
+    <span class="progress__count" id="doneCount">0</span>
+    <span class="progress__of">of <span id="totalCount">0</span> done</span>
+  </div>
+  <div class="bar"><div class="bar__fill" id="barFill"></div></div>
+
+  <div class="dates">
+    <div class="tile tile--urgent">
+      <div class="tile__num" id="d_nsc">&mdash;</div>
+      <div class="tile__lab">until the NSC 098D Career Education Activity Reflection, Fri 12/4 at 11:59 PM</div>
+    </div>
+    <div class="tile tile--warn">
+      <div class="tile__num" id="d_bvh">&mdash;</div>
+      <div class="tile__lab">until Project 6: BVH and Problem Set Unit 8, Sun 12/6 at 11:59 PM</div>
+    </div>
+    <div class="tile tile--warn">
+      <div class="tile__num" id="d_dl">&mdash;</div>
+      <div class="tile__lab">until every Deep Learning quiz, Homework 4 and Project 4, Mon 12/7</div>
+    </div>
+    <div class="tile tile--urgent">
+      <div class="tile__num" id="d_drop">&mdash;</div>
+      <div class="tile__lab">until the LaunchCode codebase &amp; tracker drop deadline, Mon 12/14 at 5:30 PM</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Filter">
+      <button type="button" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" data-filter="open" aria-pressed="false">Open</button>
+      <button type="button" data-filter="done" aria-pressed="false">Done</button>
+    </div>
+    <button type="button" class="linkbtn" id="toggleAll">Collapse all</button>
+    <div class="sync" id="sync" data-state="load"><span class="dot"></span><span id="syncText">Loading saved progress</span></div>
+  </div>
+
+  <div id="list"></div>
+
+  <footer>
+    <p>LaunchCode links go to launchcode.instructure.com; UT links go to utexas.instructure.com. Both need you signed in.</p>
+    <p>Milestone dates come from the 2608 PT SWD class schedule. UT items were pulled from Canvas on 4 December 2026 and cover everything due from Sun 12/6 onward, plus the NSC 098D work that is already past due.</p>
+  </footer>
+</div>
+
+<script>
+/* Every item on the page.
+   `kind` drives the badge, `due` drives the urgency stripe, and `pre` marks an
+   item Canvas already shows as submitted, so it starts ticked. */
+var UT = "https://utexas.instructure.com/courses/";
+var LC = "https://launchcode.instructure.com/courses/262/modules/items/";
+
+const GROUPS = [
+  /* ---------------- LaunchCode ---------------- */
+  {
+    track: "LaunchCode — Software Development, Unit 1",
+    name: "Final project milestones",
+    items: [
+      { id: "m2b", name: "Milestone 2B — Core feature functionality", due: "Mon 12/7", level: "soon",
+        note: "Workout state and the meal log. Currently stubbed." },
+      { id: "m2c", name: "Milestone 2C — CSS and responsive layout", due: "Wed 12/9", level: "soon",
+        note: "Two breakpoints are already in every component stylesheet." },
+      { id: "m2d", name: "Milestone 2D — Additional features", due: "Mon 12/14", level: "urgent" },
+      { id: "m2e", name: "Milestone 2E — Testing and debugging", due: "Mon 12/14", level: "urgent" },
+      { id: "m2f", name: "Milestone 2F — Submit codebase and tracker", due: "Mon 12/14, 5:30 PM", level: "urgent",
+        note: "Drop deadline. After this, no changes to main except deployment config." },
+      { id: "m3a", name: "Milestone 3A — Deployment", due: "Wed 12/16" },
+      { id: "m3b", name: "Milestone 3B — Presentation outline", due: "Wed 12/16" },
+      { id: "m3c", name: "Milestone 3C — Formal presentation", due: "Mon 1/4" },
+      { id: "m3d", name: "Milestone 3D — 1:1 technical review", due: "Wed 1/6" }
+    ]
+  },
+  {
+    track: "LaunchCode — Software Development, Unit 1",
+    name: "React State Management",
+    items: [
+      { id: "rs1", name: "Practice 2 — Using State in Forms", kind: "submit", pts: 1, required: true,
+        due: "was Mon 11/30", level: "urgent", url: LC + "21518",
+        note: "The only overdue REQUIRED assignment. Same pattern ExerciseForm needs." },
+      { id: "rs2", name: "Practice 3 — React Weather App", kind: "submit", pts: 1, url: LC + "21520",
+        note: "Code is written and pushed to -practice-reactWeatherAppAhadH. Still needs submitting." },
+      { id: "rs3", name: "Practice 4 — Task Management", kind: "submit", pts: 1, url: LC + "21522" }
+    ]
+  },
+  {
+    track: "LaunchCode — Software Development, Unit 1",
+    name: "Unit 1 Final Module",
+    items: [
+      { id: "fin1", name: "Unit 1 Project Brief", kind: "submit", pts: 28, due: "Mon 12/14", level: "urgent",
+        url: LC + "21527", note: "Worth 28 points. Everything else in this track is worth 1." },
+      { id: "fin2", name: "Unit 1 Project Presentation", kind: "submit", due: "Mon 1/4", url: LC + "21528" },
+      { id: "fin3", name: "Cultivating a Growth Mindset in Unit 2", kind: "submit", pts: 1, url: LC + "21529" },
+      { id: "fin4", name: "Independent Learning Skills 1 — Update Your Learning Process", kind: "submit", pts: 1, url: LC + "21530" }
+    ]
+  },
+  {
+    track: "LaunchCode — Software Development, Unit 1",
+    name: "Developing an Application",
+    items: [
+      { id: "da2", name: "Reflection 4.1 — Daily Stand-Up", kind: "view", pts: 1, due: "Mon 12/7", level: "soon", url: LC + "21502" },
+      { id: "da3", name: "Reflection 4.2 — Re-Scoping Your Project", kind: "view", pts: 1, due: "Mon 12/7", level: "soon", url: LC + "21503" },
+      { id: "da1", name: "Practice 4 — Organizing Trello", kind: "view", pts: 1, url: LC + "21501",
+        note: "Carrie said to skip Trello. Ask whether it still needs opening to count." }
+    ]
+  },
+  {
+    track: "LaunchCode — Software Development, Unit 1",
+    name: "Using JSON",
+    items: [
+      { id: "json1", name: "Practice Solution 1 — Differentiating JSON Objects & Arrays", kind: "submit", pts: 1, url: LC + "21460",
+        note: "Worksheet is filled in. Check the four 'Correct.' cells against what you first submitted." },
+      { id: "json2", name: "Practice 2 Solution — Debugging JSON Travel Bookings", kind: "view", pts: 1, url: LC + "21462",
+        note: "One click. The practice itself is already pushed to your fork." }
+    ]
+  },
+  {
+    track: "LaunchCode — Software Development, Unit 1",
+    name: "React Basics",
+    items: [
+      { id: "rb1", name: "Practice 1 — Dynamic Dashboard", kind: "submit", pts: 1, url: LC + "21509",
+        note: "Code is written and pushed to practice-dynamicDashboardAhadH. Still needs submitting." },
+      { id: "rb2", name: "Final Exit Ticket — React Basics Competency", kind: "submit", pts: 1, url: LC + "21511",
+        note: "Completing this unlocks the React Basics practice solutions." }
+    ]
+  },
+  {
+    track: "LaunchCode — Software Development, Unit 1",
+    name: "Software Development Workplace",
+    items: [
+      { id: "swd1", name: "Practice 1 — Roles in the Software Engineering Workplace", kind: "submit", pts: 1, url: LC + "21484" },
+      { id: "swd3", name: "Practice 3 — Sprint Planning", kind: "submit", pts: 1, url: LC + "21490" }
+    ]
+  },
+  {
+    track: "LaunchCode — Software Development, Unit 1",
+    name: "APIs and the internet",
+    items: [
+      { id: "api1", name: "Practice 1 — Creating a Collection in Postman", kind: "submit", pts: 1, url: LC + "21480",
+        note: "Collection JSON is on your Desktop. Needs Postman installed, 6 screenshots, one PDF." },
+      { id: "net1", name: "Practice — Website Exploration", kind: "submit", pts: 1, url: LC + "21477" }
+    ]
+  },
+
+  /* ---------------- UT Austin ---------------- */
+  {
+    track: "UT Austin — Fall 2026",
+    name: "DSC 395T — Data Structures & Algorithms",
+    items: [
+      { id: "ut-7674243", name: "Project 6: BVH", pts: 100, due: "Sun 12/6, 11:59 PM", level: "soon",
+        url: UT + "1452913/assignments/7674243" }
+    ]
+  },
+  {
+    track: "UT Austin — Fall 2026",
+    name: "A I 394D — Deep Learning",
+    note: "Every quiz and Homework 4 are due Mon 12/7 at 11:59 PM.",
+    items: [
+      { id: "ut-7674276", name: "Homework 4", pts: 100, due: "Mon 12/7", level: "soon", url: UT + "1451382/assignments/7674276" },
+      { id: "ut-7674254", name: "Tensors", pts: 3, due: "Mon 12/7", level: "soon", pre: true, url: UT + "1451382/assignments/7674254" },
+      { id: "ut-7674272", name: "Basic Linear Algebra", pts: 1, due: "Mon 12/7", level: "soon", pre: true, url: UT + "1451382/assignments/7674272" },
+      { id: "ut-7674259", name: "Basic Statistics", pts: 3, due: "Mon 12/7", level: "soon", pre: true, url: UT + "1451382/assignments/7674259" },
+      { id: "ut-7674264", name: "Gradients", pts: 3, due: "Mon 12/7", level: "soon", pre: true, url: UT + "1451382/assignments/7674264" },
+      { id: "ut-7674252", name: "Computational Graphs", pts: 3, due: "Mon 12/7", level: "soon", pre: true, url: UT + "1451382/assignments/7674252" },
+      { id: "ut-7674263", name: "Regression and Classification", pts: 3, due: "Mon 12/7", level: "soon", pre: true, url: UT + "1451382/assignments/7674263" },
+      { id: "ut-7674247", name: "Activation Functions", pts: 3, due: "Mon 12/7", level: "soon", pre: true, url: UT + "1451382/assignments/7674247" },
+      { id: "ut-7674266", name: "Output Representations", pts: 3, due: "Mon 12/7", level: "soon", url: UT + "1451382/assignments/7674266" },
+      { id: "ut-7674256", name: "Loss Functions", pts: 3, due: "Mon 12/7", level: "soon", pre: true, url: UT + "1451382/assignments/7674256" },
+      { id: "ut-7674251", name: "Datasets and Losses", pts: 3, due: "Mon 12/7", level: "soon", pre: true, url: UT + "1451382/assignments/7674251" },
+      { id: "ut-7674255", name: "Optimization", pts: 3, due: "Mon 12/7", level: "soon", pre: true, url: UT + "1451382/assignments/7674255" },
+      { id: "ut-7674271", name: "Stochastic Gradient Descent", pts: 3, due: "Mon 12/7", level: "soon", url: UT + "1451382/assignments/7674271" },
+      { id: "ut-7674258", name: "Variance Reduction in SGD", pts: 3, due: "Mon 12/7", level: "soon", url: UT + "1451382/assignments/7674258" },
+      { id: "ut-7674268", name: "Hyperparameters", pts: 3, due: "Mon 12/7", level: "soon", pre: true, url: UT + "1451382/assignments/7674268" },
+      { id: "ut-7674249", name: "Overfitting", pts: 3, due: "Mon 12/7", level: "soon", url: UT + "1451382/assignments/7674249" },
+      { id: "ut-7674250", name: "Advanced Training", pts: 3, due: "Mon 12/7", level: "soon", pre: true, url: UT + "1451382/assignments/7674250" },
+      { id: "ut-7674260", name: "Vanishing and Exploding Gradients", pts: 3, due: "Mon 12/7", level: "soon", url: UT + "1451382/assignments/7674260" },
+      { id: "ut-7674269", name: "Residual Connections", pts: 3, due: "Mon 12/7", level: "soon", url: UT + "1451382/assignments/7674269" },
+      { id: "ut-7674244", name: "Normalizations", pts: 3, due: "Mon 12/7", level: "soon", url: UT + "1451382/assignments/7674244" },
+      { id: "ut-7674267", name: "Convolutions", pts: 3, due: "Mon 12/7", level: "soon", pre: true, url: UT + "1451382/assignments/7674267" },
+      { id: "ut-7674246", name: "Structure of Convolutions", pts: 3, due: "Mon 12/7", level: "soon", url: UT + "1451382/assignments/7674246" },
+      { id: "ut-7674265", name: "Pooling", pts: 3, due: "Mon 12/7", level: "soon", url: UT + "1451382/assignments/7674265" },
+      { id: "ut-7674262", name: "Dilation and Upconvolution", pts: 3, due: "Mon 12/7", level: "soon", pre: true, url: UT + "1451382/assignments/7674262" },
+      { id: "ut-7674270", name: "Design Principles of Convolutional Networks", pts: 3, due: "Mon 12/7", level: "soon", pre: true, url: UT + "1451382/assignments/7674270" },
+      { id: "ut-7674253", name: "Data and Advanced Network Design", pts: 3, due: "Mon 12/7", level: "soon", pre: true, url: UT + "1451382/assignments/7674253" },
+      { id: "ut-7674245", name: "Attention", pts: 3, due: "Mon 12/7", level: "soon", pre: true, url: UT + "1451382/assignments/7674245" },
+      { id: "ut-7674248", name: "Multi-Head Attention", pts: 3, due: "Mon 12/7", level: "soon", url: UT + "1451382/assignments/7674248" },
+      { id: "ut-7674261", name: "Positional Embeddings", pts: 3, due: "Mon 12/7", level: "soon", url: UT + "1451382/assignments/7674261" },
+      { id: "ut-7674257", name: "The Transformer Architecture", pts: 3, due: "Mon 12/7", level: "soon", url: UT + "1451382/assignments/7674257" }
+    ]
+  },
+  {
+    track: "UT Austin — Fall 2026",
+    name: "A I 391L — Machine Learning",
+    note: "Canvas lists no due dates on these.",
+    items: [
+      { id: "ut-7674328", name: "Homework 0: Get Familiar with the Coding Environment", url: UT + "1451334/assignments/7674328" },
+      { id: "ut-7674322", name: "HW1", pts: 100, url: UT + "1451334/assignments/7674322" },
+      { id: "ut-7674323", name: "HW2", pts: 100, url: UT + "1451334/assignments/7674323" },
+      { id: "ut-7674324", name: "HW3", pts: 100, url: UT + "1451334/assignments/7674324" },
+      { id: "ut-7674325", name: "HW4", pts: 100, url: UT + "1451334/assignments/7674325" },
+      { id: "ut-7674326", name: "HW5", pts: 100, url: UT + "1451334/assignments/7674326" },
+      { id: "ut-7674327", name: "HW6", pts: 100, url: UT + "1451334/assignments/7674327" }
+    ]
+  },
+  {
+    track: "UT Austin — Fall 2026",
+    name: "DSC 395T — Principles of Data Science",
+    items: [
+      { id: "ut-7674436", name: "Project 4: Causal Inference", pts: 80, due: "Mon 12/7, 11:59 PM", level: "soon",
+        url: UT + "1452925/assignments/7674436" }
+    ]
+  },
+  {
+    track: "UT Austin — Fall 2026",
+    name: "DSC 381 — Probability & Simulation Inference",
+    items: [
+      { id: "ut-7695834", name: "Exam 2", pts: 47, due: "Sun 12/13, 11:59 PM", url: UT + "1452794/assignments/7695834" },
+      { id: "ut-7695843", name: "Problem Set Unit 8", pts: 10, due: "Sun 12/6", level: "soon", pre: true, url: UT + "1452794/assignments/7695843" },
+      { id: "ut-7811684", name: "Other 2 Etiquette Honesty Posted", pts: 5, pre: true, url: UT + "1452794/assignments/7811684" }
+    ]
+  },
+  {
+    track: "UT Austin — Fall 2026",
+    name: "NSC 098D — Investigating Career Options (STEM)",
+    note: "Six of these are already past due and one is due tonight.",
+    items: [
+      { id: "ut-7743038", name: "Career Education Activity Reflection", pts: 3, due: "Fri 12/4, 11:59 PM", level: "urgent",
+        url: UT + "1453307/assignments/7743038", note: "Due tonight." },
+      { id: "ut-7743044", name: "Post-Course Feedback Survey", due: "Tue 12/15", url: UT + "1453307/assignments/7743044" },
+      { id: "ut-7743051", name: "Skills, Interests, and Values Assessment Results", pts: 5, due: "was Mon 8/31", level: "urgent", url: UT + "1453307/assignments/7743051" },
+      { id: "ut-7743040", name: "Clifton Strengths Assessment Results", pts: 3, due: "was Mon 9/14", level: "urgent", url: UT + "1453307/assignments/7743040" },
+      { id: "ut-7743041", name: "Informational Interview Assignment Preparation", pts: 3, due: "was Mon 9/28", level: "urgent", url: UT + "1453307/assignments/7743041" },
+      { id: "ut-7743039", name: "Career Possibilities Reflection", pts: 3, due: "was Mon 10/5", level: "urgent", url: UT + "1453307/assignments/7743039" },
+      { id: "ut-7743046", name: "Questions for Alumni Panel", pts: 1, due: "was Fri 10/23", level: "urgent", url: UT + "1453307/assignments/7743046" },
+      { id: "ut-7743042", name: "Informational Interview Share Out", pts: 1, due: "was Mon 11/9", level: "urgent", url: UT + "1453307/assignments/7743042" }
+    ]
+  }
+];
+
+const ALL = GROUPS.flatMap(g => g.items);
+const SEEDS = ALL.filter(i => i.pre).map(i => i.id);
+const DOC_PATH = "progress/checklist";
+const LOCAL_KEY = "assignment-tracker-v2";
+
+let checked = {};
+let collapsed = {};
+let seeded = [];
+let filter = "all";
+let db = null;
+let writing = false;
+let queued = false;
+
+/* ---------- countdowns ---------- */
+function setCountdown(el, iso) {
+  const d = Math.ceil((new Date(iso) - new Date()) / 86400000);
+  const node = document.getElementById(el);
+  if (d > 1) node.textContent = d + " days";
+  else if (d === 1) node.textContent = "Tomorrow";
+  else if (d === 0) node.textContent = "Today";
+  else node.textContent = Math.abs(d) + " days ago";
+}
+setCountdown("d_nsc", "2026-12-04T23:59:00");
+setCountdown("d_bvh", "2026-12-06T23:59:00");
+setCountdown("d_dl", "2026-12-07T23:59:00");
+setCountdown("d_drop", "2026-12-14T17:30:00");
+
+/* ---------- rendering ---------- */
+function buildRow(item) {
+  const row = document.createElement("div");
+  const isDone = !!checked[item.id];
+  row.className = "row"
+    + (item.level === "urgent" ? " row--urgent" : item.level === "soon" ? " row--soon" : "")
+    + (isDone ? " is-done" : "");
+
+  const box = document.createElement("label");
+  box.className = "box";
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.checked = isDone;
+  input.id = "cb-" + item.id;
+  input.addEventListener("change", () => toggle(item.id, input.checked));
+  const tick = document.createElement("span");
+  tick.setAttribute("aria-hidden", "true");
+  box.appendChild(input);
+  box.appendChild(tick);
+
+  const body = document.createElement("div");
+  body.className = "row__body";
+
+  const name = document.createElement("div");
+  name.className = "row__name";
+  if (item.url) {
+    const a = document.createElement("a");
+    a.href = item.url;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = item.name;
+    name.appendChild(a);
+  } else {
+    name.textContent = item.name;
+  }
+  body.appendChild(name);
+
+  if (item.note) {
+    const note = document.createElement("div");
+    note.className = "row__note";
+    note.textContent = item.note;
+    body.appendChild(note);
+  }
+
+  const meta = document.createElement("div");
+  meta.className = "row__meta";
+  const badges = [];
+  if (item.required) badges.push(["REQUIRED", "badge--urgent"]);
+  if (item.pts === 28) badges.push(["28 points", "badge--big"]);
+  else if (item.pts >= 40) badges.push([item.pts + " points", "badge--big"]);
+  else if (item.pts) badges.push([item.pts + " pt", ""]);
+  if (item.kind === "view") badges.push(["View only", "badge--view"]);
+  else if (item.kind === "submit") badges.push(["Submit", ""]);
+  if (item.due) badges.push(["Due " + item.due, item.level === "urgent" ? "badge--urgent" : item.level === "soon" ? "badge--warn" : ""]);
+  for (const [text, cls] of badges) {
+    const b = document.createElement("span");
+    b.className = "badge " + cls;
+    b.textContent = text;
+    meta.appendChild(b);
+  }
+  if (badges.length) body.appendChild(meta);
+
+  row.appendChild(box);
+  row.appendChild(body);
+
+  /* The whole row toggles, not just the 20px box. Clicks on a link follow the
+     link, and clicks on the box itself are left to the input so it does not
+     toggle twice. */
+  row.addEventListener("click", (event) => {
+    if (event.target.closest("a")) return;
+    if (event.target.closest(".box")) return;
+    input.checked = !input.checked;
+    toggle(item.id, input.checked);
+  });
+
+  return row;
+}
+
+function visibleItems(group) {
+  return group.items.filter(i => filter === "all" || (filter === "done") === !!checked[i.id]);
+}
+
+function buildGroup(group, index) {
+  const visible = visibleItems(group);
+  if (!visible.length) return null;
+
+  const gd = group.items.filter(i => checked[i.id]).length;
+  const isClosed = !!collapsed[group.name];
+
+  const section = document.createElement("section");
+  section.className = "group" + (isClosed ? " group--closed" : "");
+
+  const head = document.createElement("button");
+  head.type = "button";
+  head.className = "group__head";
+  head.setAttribute("aria-expanded", String(!isClosed));
+  head.setAttribute("aria-controls", "g" + index);
+
+  const caret = document.createElement("span");
+  caret.className = "group__caret";
+  caret.setAttribute("aria-hidden", "true");
+
+  const label = document.createElement("span");
+  label.className = "group__name";
+  label.textContent = group.name;
+
+  const bar = document.createElement("span");
+  bar.className = "group__bar";
+  bar.setAttribute("aria-hidden", "true");
+  const fill = document.createElement("i");
+  fill.style.width = (gd / group.items.length * 100) + "%";
+  bar.appendChild(fill);
+
+  const tally = document.createElement("span");
+  tally.className = "group__tally";
+  tally.textContent = gd + "/" + group.items.length;
+
+  head.appendChild(caret);
+  head.appendChild(label);
+  head.appendChild(bar);
+  head.appendChild(tally);
+
+  /* Flipping one section open or closed is a view preference, so it is saved
+     with the ticks and comes back on the next visit. */
+  head.addEventListener("click", () => {
+    const next = Object.assign({}, collapsed);
+    if (next[group.name]) delete next[group.name]; else next[group.name] = true;
+    collapsed = next;
+    render();
+    save();
+  });
+  section.appendChild(head);
+
+  const bodyWrap = document.createElement("div");
+  bodyWrap.className = "group__body";
+  bodyWrap.id = "g" + index;
+  if (group.note) {
+    const n = document.createElement("p");
+    n.className = "row__note";
+    n.style.margin = "0 4px 8px";
+    n.textContent = group.note;
+    bodyWrap.appendChild(n);
+  }
+  for (const item of visible) bodyWrap.appendChild(buildRow(item));
+  section.appendChild(bodyWrap);
+
+  return section;
+}
+
+function render() {
+  const list = document.getElementById("list");
+  list.textContent = "";
+  let shown = 0;
+  let currentTrack = null;
+
+  GROUPS.forEach((group, index) => {
+    const section = buildGroup(group, index);
+    if (!section) return;
+
+    if (group.track !== currentTrack) {
+      currentTrack = group.track;
+      const peers = GROUPS.filter(g => g.track === currentTrack).flatMap(g => g.items);
+      const head = document.createElement("div");
+      head.className = "track";
+      const h2 = document.createElement("h2");
+      h2.textContent = currentTrack;
+      const t = document.createElement("span");
+      t.className = "track__tally";
+      t.textContent = peers.filter(i => checked[i.id]).length + " of " + peers.length + " done";
+      head.appendChild(h2);
+      head.appendChild(t);
+      list.appendChild(head);
+    }
+
+    shown += visibleItems(group).length;
+    list.appendChild(section);
+  });
+
+  if (!shown) {
+    const p = document.createElement("p");
+    p.className = "empty";
+    p.textContent = filter === "done" ? "Nothing ticked off yet." : "Everything here is done.";
+    list.appendChild(p);
+  }
+
+  const done = ALL.filter(i => checked[i.id]).length;
+  document.getElementById("doneCount").textContent = done;
+  document.getElementById("totalCount").textContent = ALL.length;
+  document.getElementById("barFill").style.width = (done / ALL.length * 100) + "%";
+
+  const anyOpen = GROUPS.some(g => !collapsed[g.name]);
+  document.getElementById("toggleAll").textContent = anyOpen ? "Collapse all" : "Expand all";
+}
+
+/* ---------- saving ---------- */
+function setSync(state, text) {
+  document.getElementById("sync").dataset.state = state;
+  document.getElementById("syncText").textContent = text;
+}
+
+function toggle(id, on) {
+  /* Build a fresh object rather than mutating the old one. Data handed back by
+     the database can be frozen, and this script is not in strict mode, so
+     writing to a frozen object fails silently and the tick never appears. */
+  const next = Object.assign({}, checked);
+  if (on) next[id] = true; else delete next[id];
+  checked = next;
+  render();
+  save();
+}
+
+function payload() {
+  return { checked: checked, collapsed: collapsed, seeded: seeded, updated: new Date().toISOString() };
+}
+
+async function save() {
+  /* localStorage is written every time, so a copy served from somewhere without
+     the artifact database still remembers its ticks. */
+  try { localStorage.setItem(LOCAL_KEY, JSON.stringify(payload())); } catch (err) { /* private mode */ }
+
+  if (!db) { setSync("off", "Saved in this browser only"); return; }
+  if (writing) { queued = true; return; }
+  writing = true;
+  setSync("load", "Saving");
+  try {
+    await db.doc(DOC_PATH).set(payload());
+    setSync("ok", "Saved");
+  } catch (err) {
+    setSync("off", "Could not save");
+  }
+  writing = false;
+  if (queued) { queued = false; save(); }
+}
+
+function unwrap(snap) {
+  if (!snap) return null;
+  if (typeof snap.data === "function") return snap.data();
+  if (snap.data && typeof snap.data === "object") return snap.data;
+  return snap;
+}
+
+/* Copy saved state in, then tick anything Canvas already showed as submitted
+   that has not been seeded before. Seeding each id once means unticking one of
+   them afterwards actually sticks. */
+function adopt(data) {
+  checked = Object.assign({}, (data && data.checked) || {});
+  collapsed = Object.assign({}, (data && data.collapsed) || {});
+  seeded = ((data && data.seeded) || []).slice();
+  let added = false;
+  for (const id of SEEDS) {
+    if (seeded.indexOf(id) === -1) { checked[id] = true; seeded.push(id); added = true; }
+  }
+  return added;
+}
+
+/* First paint from localStorage, so the page is never empty while the database
+   is still connecting. */
+let localData = null;
+try { localData = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null"); } catch (err) { localData = null; }
+adopt(localData);
+render();
+
+(async () => {
+  if (typeof claude === "undefined" || !claude || typeof claude.use !== "function") {
+    setSync("off", "Saved in this browser only");
+    save();
+    return;
+  }
+  const timer = setTimeout(() => setSync("off", "Saved in this browser only"), 10000);
+  try {
+    db = await claude.use("db");
+    if (!db) { clearTimeout(timer); setSync("off", "Saved in this browser only"); return; }
+
+    const ref = db.doc(DOC_PATH);
+    const first = unwrap(await ref.get());
+    clearTimeout(timer);
+    const added = adopt(first);
+    render();
+    setSync("ok", "Saved");
+    if (added) save();
+
+    if (typeof ref.onSnapshot === "function") {
+      ref.onSnapshot(snap => {
+        const d = unwrap(snap);
+        if (!d) return;
+        if (writing || queued) return;
+        const before = JSON.stringify([checked, collapsed]);
+        adopt(d);
+        if (JSON.stringify([checked, collapsed]) !== before) render();
+      }, () => {});
+    }
+  } catch (err) {
+    clearTimeout(timer);
+    setSync("off", "Saved in this browser only");
+  }
+})();
+
+/* ---------- controls ---------- */
+document.querySelectorAll(".seg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    filter = btn.dataset.filter;
+    document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    render();
+  });
+});
+
+document.getElementById("toggleAll").addEventListener("click", () => {
+  const anyOpen = GROUPS.some(g => !collapsed[g.name]);
+  const next = {};
+  if (anyOpen) for (const g of GROUPS) next[g.name] = true;
+  collapsed = next;
+  render();
+  save();
+});
+</script>
+</body>
+</html>
