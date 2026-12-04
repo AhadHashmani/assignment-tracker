@@ -60,3 +60,15 @@ The whole list lives in the `GROUPS` array near the top of the `<script>` block.
 Add an object with `id`, `name` and optionally `url`, `due`, `level`
 (`"urgent"` or `"soon"`), `pts`, `kind` (`"submit"` or `"view"`), `note` and
 `pre`. Ids must stay stable or saved ticks will be orphaned.
+
+
+## v3: users, adding tasks, Canvas feed
+
+- **Users**: pick or add a user at the top. Each user has their own tasks and ticks.
+- **Add / edit / delete tasks** from the page. Due dates feed the countdown tiles.
+- **Canvas**: paste your Canvas Calendar Feed link, or upload the downloaded `.ics`.
+  Re-import to refresh; ticks are kept.
+- **Export / Import** a user as JSON to move between devices.
+
+All data lives in each visitor's own browser (`localStorage`). There is no server,
+so users on the shared link do not see each other's tasks.

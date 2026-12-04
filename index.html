@@ -210,13 +210,99 @@ h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 
 .empty { color: var(--faint); font-size: .9375rem; padding: 10px 2px; }
 footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line); font-size: .8125rem; color: var(--faint); }
 footer p { margin: 0 0 6px; }
+/* v3 additions */
+.bar2 { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 20px; padding:12px; background:var(--surface); border:1px solid var(--line); border-radius:10px; }
+.bar2 label { font-size:.8125rem; color:var(--muted); }
+select, input[type=text], input[type=date], input[type=time], input[type=url], textarea {
+  font: inherit; font-size:.9375rem; padding:6px 9px; border:1px solid var(--line-strong); border-radius:8px;
+  background:var(--surface); color:var(--ink); max-width:100%;
+}
+textarea { width:100%; min-height:90px; }
+.btn { font:inherit; font-size:.875rem; padding:6px 12px; cursor:pointer; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; }
+.btn--ghost { background:var(--surface); color:var(--muted); border-color:var(--line-strong); }
+.btn--ghost:hover { color:var(--accent); border-color:var(--accent); }
+.btn--danger:hover { color:var(--urgent); border-color:var(--urgent); }
+.panel { display:none; margin:0 0 20px; padding:14px; background:var(--surface); border:1px solid var(--line); border-radius:10px; }
+.panel.open { display:block; }
+.panel h3 { margin:0 0 10px; font-size:1rem; }
+.form { display:grid; gap:10px; grid-template-columns:1fr 1fr; }
+.form .full { grid-column:1/-1; }
+.form label { display:flex; flex-direction:column; gap:3px; font-size:.8125rem; color:var(--muted); }
+.form input, .form select { width:100%; }
+@media (max-width:560px){ .form { grid-template-columns:1fr; } }
+.actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.hint { font-size:.8125rem; color:var(--muted); margin:6px 0 0; }
+.msg { font-size:.875rem; margin-top:8px; }
+.msg.err { color:var(--urgent); }
+.msg.ok { color:var(--done); }
+.rowbtns { display:flex; gap:4px; flex:none; }
+.rowbtn { font:inherit; font-size:.8125rem; line-height:1; padding:4px 7px; cursor:pointer; border:1px solid var(--line); border-radius:6px; background:var(--surface); color:var(--faint); }
+.rowbtn:hover { color:var(--accent); border-color:var(--accent); }
+.rowbtn--del:hover { color:var(--urgent); border-color:var(--urgent); }
+.welcome { padding:28px 18px; text-align:center; background:var(--surface); border:1px dashed var(--line-strong); border-radius:10px; color:var(--muted); }
+.welcome .actions { justify-content:center; margin-top:12px; }
 </style>
 </head>
 <body>
 <div class="wrap">
 
   <h1>Assignment tracker</h1>
-  <p class="sub">LaunchCode SWD section 2608 and UT Austin MSDS, Fall 2026. Ticks are saved, so this page keeps its place between visits.</p>
+  <p class="sub" id="sub">Add tasks, make a user for yourself, and pull in your Canvas assignments. Everything is saved in this browser.</p>
+
+  <div class="bar2">
+    <label for="userSel">User</label>
+    <select id="userSel" aria-label="User"></select>
+    <button type="button" class="btn btn--ghost" id="addUser">+ Add user</button>
+    <button type="button" class="btn btn--ghost btn--danger" id="delUser">Delete user</button>
+    <span style="flex:1"></span>
+    <button type="button" class="btn" id="openAdd">+ Add task</button>
+    <button type="button" class="btn btn--ghost" id="openCanvas">Canvas</button>
+    <button type="button" class="btn btn--ghost" id="openData">Export / Import</button>
+  </div>
+
+  <section class="panel" id="pAdd" aria-label="Add or edit task">
+    <h3 id="addTitle">Add task</h3>
+    <form class="form" id="taskForm">
+      <label class="full">Task <input type="text" id="fName" required maxlength="200"></label>
+      <label>Section <input type="text" id="fGroup" list="groupList" placeholder="e.g. Work, Interviews" maxlength="80"></label>
+      <datalist id="groupList"></datalist>
+      <label>Link (optional) <input type="url" id="fUrl" placeholder="https://"></label>
+      <label>Due date <input type="date" id="fDate"></label>
+      <label>Time (optional) <input type="time" id="fTime"></label>
+      <label class="full">Note (optional) <input type="text" id="fNote" maxlength="300"></label>
+      <div class="actions full">
+        <button type="submit" class="btn" id="fSave">Add task</button>
+        <button type="button" class="btn btn--ghost" id="fCancel">Cancel</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel" id="pCanvas" aria-label="Canvas">
+    <h3>Connect Canvas</h3>
+    <p class="hint" style="margin-top:0">In Canvas open <b>Calendar</b>, click <b>Calendar Feed</b> (bottom right) and copy the link. Paste it here, once per school. The link is private to you and is stored only in this browser.</p>
+    <div class="actions" style="margin-top:10px">
+      <input type="url" id="cvUrl" placeholder="https://school.instructure.com/feeds/calendars/user_….ics" style="flex:1;min-width:220px">
+      <button type="button" class="btn" id="cvSync">Sync</button>
+    </div>
+    <p class="hint">Browsers usually block reading Canvas directly. If Sync fails, open the feed link (it downloads a .ics file) and upload that file below, or paste its text.</p>
+    <div class="actions" style="margin-top:6px">
+      <input type="file" id="cvFile" accept=".ics,text/calendar">
+      <a id="cvOpen" href="#" target="_blank" rel="noopener" class="hint">Open feed link</a>
+    </div>
+    <textarea id="cvText" placeholder="…or paste .ics text here" style="margin-top:8px"></textarea>
+    <div class="actions" style="margin-top:8px"><button type="button" class="btn btn--ghost" id="cvParse">Import pasted text</button></div>
+    <div class="msg" id="cvMsg" role="status"></div>
+  </section>
+
+  <section class="panel" id="pData" aria-label="Export or import">
+    <h3>Export / Import</h3>
+    <p class="hint" style="margin-top:0">Export saves this user's tasks and ticks to a file. Import adds the tasks from such a file (or a task list someone sent you) to the selected user.</p>
+    <div class="actions" style="margin-top:10px">
+      <button type="button" class="btn" id="doExport">Export this user</button>
+      <input type="file" id="doImport" accept=".json,application/json">
+    </div>
+    <div class="msg" id="dataMsg" role="status"></div>
+  </section>
 
   <div class="progress">
     <span class="progress__count" id="doneCount">0</span>
@@ -224,24 +310,7 @@ footer p { margin: 0 0 6px; }
   </div>
   <div class="bar"><div class="bar__fill" id="barFill"></div></div>
 
-  <div class="dates">
-    <div class="tile tile--urgent">
-      <div class="tile__num" id="d_nsc">&mdash;</div>
-      <div class="tile__lab">until the NSC 098D Career Education Activity Reflection, Fri 12/4 at 11:59 PM</div>
-    </div>
-    <div class="tile tile--warn">
-      <div class="tile__num" id="d_bvh">&mdash;</div>
-      <div class="tile__lab">until Project 6: BVH and Problem Set Unit 8, Sun 12/6 at 11:59 PM</div>
-    </div>
-    <div class="tile tile--warn">
-      <div class="tile__num" id="d_dl">&mdash;</div>
-      <div class="tile__lab">until every Deep Learning quiz, Homework 4 and Project 4, Mon 12/7</div>
-    </div>
-    <div class="tile tile--urgent">
-      <div class="tile__num" id="d_drop">&mdash;</div>
-      <div class="tile__lab">until the LaunchCode codebase &amp; tracker drop deadline, Mon 12/14 at 5:30 PM</div>
-    </div>
-  </div>
+  <div class="dates" id="tiles"></div>
 
   <div class="controls">
     <div class="seg" role="group" aria-label="Filter">
@@ -250,25 +319,20 @@ footer p { margin: 0 0 6px; }
       <button type="button" data-filter="done" aria-pressed="false">Done</button>
     </div>
     <button type="button" class="linkbtn" id="toggleAll">Collapse all</button>
-    <div class="sync" id="sync" data-state="load"><span class="dot"></span><span id="syncText">Loading saved progress</span></div>
+    <div class="sync" id="sync" data-state="off"><span class="dot"></span><span id="syncText">Saved in this browser</span></div>
   </div>
 
   <div id="list"></div>
 
   <footer>
-    <p>LaunchCode links go to launchcode.instructure.com; UT links go to utexas.instructure.com. Both need you signed in.</p>
-    <p>Milestone dates come from the 2608 PT SWD class schedule. UT items were pulled from Canvas on 4 December 2026 and cover everything due from Sun 12/6 onward, plus the NSC 098D work that is already past due.</p>
+    <p>Each person who opens this link gets their own users and tasks, stored in their own browser. Nothing is sent to a server. Use Export to move your list to another device.</p>
   </footer>
 </div>
-
 <script>
-/* Every item on the page.
-   `kind` drives the badge, `due` drives the urgency stripe, and `pre` marks an
-   item Canvas already shows as submitted, so it starts ticked. */
 var UT = "https://utexas.instructure.com/courses/";
 var LC = "https://launchcode.instructure.com/courses/262/modules/items/";
 
-const GROUPS = [
+const SEED = [
   /* ---------------- LaunchCode ---------------- */
   {
     track: "LaunchCode — Software Development, Unit 1",
@@ -454,347 +518,516 @@ const GROUPS = [
   }
 ];
 
-const ALL = GROUPS.flatMap(g => g.items);
-const SEEDS = ALL.filter(i => i.pre).map(i => i.id);
-const DOC_PATH = "progress/checklist";
-const LOCAL_KEY = "assignment-tracker-v2";
-
-let checked = {};
-let collapsed = {};
-let seeded = [];
+/* ---------- state ----------
+   S = { current, users: { name: { groups:[{track,name,items:[]}], checked:{}, collapsed:{}, seeded:[], canvas:{} } } } */
+const KEY = "assignment-tracker-v3";
+let S = null;
 let filter = "all";
-let db = null;
-let writing = false;
-let queued = false;
+let editingId = null;
 
-/* ---------- countdowns ---------- */
-function setCountdown(el, iso) {
-  const d = Math.ceil((new Date(iso) - new Date()) / 86400000);
-  const node = document.getElementById(el);
-  if (d > 1) node.textContent = d + " days";
-  else if (d === 1) node.textContent = "Tomorrow";
-  else if (d === 0) node.textContent = "Today";
-  else node.textContent = Math.abs(d) + " days ago";
+function blankUser() { return { groups: [], checked: {}, collapsed: {}, seeded: [], canvas: {} }; }
+function seedUser(u) {
+  u.groups = JSON.parse(JSON.stringify(SEED));
+  for (const g of u.groups) for (const i of g.items) if (i.pre) { u.checked[i.id] = true; u.seeded.push(i.id); }
+  return u;
 }
-setCountdown("d_nsc", "2026-12-04T23:59:00");
-setCountdown("d_bvh", "2026-12-06T23:59:00");
-setCountdown("d_dl", "2026-12-07T23:59:00");
-setCountdown("d_drop", "2026-12-14T17:30:00");
+function load() {
+  try { S = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { S = null; }
+  if (S && S.users && Object.keys(S.users).length) { if (!S.users[S.current]) S.current = Object.keys(S.users)[0]; return; }
+  S = { current: "", users: {} };
+  /* Migrate ticks from the old single-list version in this browser. */
+  let old = null;
+  try { old = JSON.parse(localStorage.getItem("assignment-tracker-v2") || "null"); } catch (e) {}
+  if (old) {
+    const u = seedUser(blankUser());
+    Object.assign(u.checked, old.checked || {});
+    u.collapsed = old.collapsed || {};
+    S.users["Ahad"] = u; S.current = "Ahad";
+    save();
+  }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); setSync("ok", "Saved in this browser"); }
+  catch (e) { setSync("off", "Could not save (private mode?)"); }
+}
+function setSync(state, text) {
+  document.getElementById("sync").dataset.state = state;
+  document.getElementById("syncText").textContent = text;
+}
+const U = () => S.users[S.current];
+const allItems = () => (U() ? U().groups.flatMap(g => g.items) : []);
+const uid = () => "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const safeUrl = u => (/^https?:\/\//i.test(u || "") ? u : "");
+
+/* ---------- dates ---------- */
+function parseDue(item) {
+  if (item.iso) { const d = new Date(item.iso); return isNaN(d) ? null : d; }
+  const m = /(\d{1,2})\/(\d{1,2})/.exec(item.due || "");
+  if (!m) return null;
+  const mo = +m[1], day = +m[2];
+  let h = 23, mi = 59;
+  const t = /(\d{1,2}):(\d{2})\s*(AM|PM)/i.exec(item.due);
+  if (t) { h = +t[1] % 12 + (/pm/i.test(t[3]) ? 12 : 0); mi = +t[2]; }
+  return new Date(mo <= 6 ? 2027 : 2026, mo - 1, day, h, mi);
+}
+function fmtDue(d, hasTime) {
+  const s = d.toLocaleDateString(undefined, { weekday: "short", month: "numeric", day: "numeric" });
+  return hasTime ? s + ", " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : s;
+}
+function levelOf(item) {
+  const d = parseDue(item);
+  if (!d) return item.level || "";
+  const days = (d - new Date()) / 86400000;
+  return days < 0 ? "urgent" : days <= 3 ? "soon" : "";
+}
+function relDays(d) {
+  const n = Math.ceil((d - new Date()) / 86400000);
+  return n > 1 ? n + " days" : n === 1 ? "Tomorrow" : n === 0 ? "Today" : Math.abs(n) + " days ago";
+}
 
 /* ---------- rendering ---------- */
 function buildRow(item) {
+  const checked = U().checked;
   const row = document.createElement("div");
   const isDone = !!checked[item.id];
-  row.className = "row"
-    + (item.level === "urgent" ? " row--urgent" : item.level === "soon" ? " row--soon" : "")
-    + (isDone ? " is-done" : "");
+  const lvl = levelOf(item);
+  row.className = "row" + (lvl === "urgent" ? " row--urgent" : lvl === "soon" ? " row--soon" : "") + (isDone ? " is-done" : "");
 
   const box = document.createElement("label");
   box.className = "box";
   const input = document.createElement("input");
-  input.type = "checkbox";
-  input.checked = isDone;
-  input.id = "cb-" + item.id;
+  input.type = "checkbox"; input.checked = isDone;
   input.addEventListener("change", () => toggle(item.id, input.checked));
   const tick = document.createElement("span");
   tick.setAttribute("aria-hidden", "true");
-  box.appendChild(input);
-  box.appendChild(tick);
+  box.append(input, tick);
 
   const body = document.createElement("div");
   body.className = "row__body";
-
   const name = document.createElement("div");
   name.className = "row__name";
-  if (item.url) {
+  const url = safeUrl(item.url);
+  if (url) {
     const a = document.createElement("a");
-    a.href = item.url;
-    a.target = "_blank";
-    a.rel = "noopener";
-    a.textContent = item.name;
+    a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = item.name;
     name.appendChild(a);
-  } else {
-    name.textContent = item.name;
-  }
+  } else name.textContent = item.name;
   body.appendChild(name);
-
   if (item.note) {
-    const note = document.createElement("div");
-    note.className = "row__note";
-    note.textContent = item.note;
-    body.appendChild(note);
+    const n = document.createElement("div");
+    n.className = "row__note"; n.textContent = item.note;
+    body.appendChild(n);
   }
 
-  const meta = document.createElement("div");
-  meta.className = "row__meta";
   const badges = [];
   if (item.required) badges.push(["REQUIRED", "badge--urgent"]);
-  if (item.pts === 28) badges.push(["28 points", "badge--big"]);
-  else if (item.pts >= 40) badges.push([item.pts + " points", "badge--big"]);
+  if (item.pts >= 28) badges.push([item.pts + " points", "badge--big"]);
   else if (item.pts) badges.push([item.pts + " pt", ""]);
   if (item.kind === "view") badges.push(["View only", "badge--view"]);
   else if (item.kind === "submit") badges.push(["Submit", ""]);
-  if (item.due) badges.push(["Due " + item.due, item.level === "urgent" ? "badge--urgent" : item.level === "soon" ? "badge--warn" : ""]);
-  for (const [text, cls] of badges) {
-    const b = document.createElement("span");
-    b.className = "badge " + cls;
-    b.textContent = text;
-    meta.appendChild(b);
+  let dueText = item.due;
+  if (item.iso) { const d = parseDue(item); if (d) dueText = fmtDue(d, item.hasTime); }
+  if (dueText) badges.push(["Due " + dueText, lvl === "urgent" ? "badge--urgent" : lvl === "soon" ? "badge--warn" : ""]);
+  if (badges.length) {
+    const meta = document.createElement("div");
+    meta.className = "row__meta";
+    for (const [t, c] of badges) {
+      const b = document.createElement("span"); b.className = "badge " + c; b.textContent = t; meta.appendChild(b);
+    }
+    body.appendChild(meta);
   }
-  if (badges.length) body.appendChild(meta);
 
-  row.appendChild(box);
-  row.appendChild(body);
+  const btns = document.createElement("div");
+  btns.className = "rowbtns";
+  const ed = document.createElement("button");
+  ed.type = "button"; ed.className = "rowbtn"; ed.textContent = "Edit"; ed.setAttribute("aria-label", "Edit " + item.name);
+  ed.addEventListener("click", () => startEdit(item.id));
+  const del = document.createElement("button");
+  del.type = "button"; del.className = "rowbtn rowbtn--del"; del.textContent = "Delete"; del.setAttribute("aria-label", "Delete " + item.name);
+  del.addEventListener("click", () => { if (confirm('Delete "' + item.name + '"?')) removeItem(item.id); });
+  btns.append(ed, del);
 
-  /* The whole row toggles, not just the 20px box. Clicks on a link follow the
-     link, and clicks on the box itself are left to the input so it does not
-     toggle twice. */
-  row.addEventListener("click", (event) => {
-    if (event.target.closest("a")) return;
-    if (event.target.closest(".box")) return;
+  row.append(box, body, btns);
+  row.addEventListener("click", ev => {
+    if (ev.target.closest("a, .box, .rowbtns")) return;
     input.checked = !input.checked;
     toggle(item.id, input.checked);
   });
-
   return row;
 }
 
-function visibleItems(group) {
-  return group.items.filter(i => filter === "all" || (filter === "done") === !!checked[i.id]);
+function visibleItems(g) {
+  const c = U().checked;
+  return g.items.filter(i => filter === "all" || (filter === "done") === !!c[i.id]);
 }
 
 function buildGroup(group, index) {
   const visible = visibleItems(group);
   if (!visible.length) return null;
-
-  const gd = group.items.filter(i => checked[i.id]).length;
-  const isClosed = !!collapsed[group.name];
+  const u = U();
+  const gd = group.items.filter(i => u.checked[i.id]).length;
+  const closed = !!u.collapsed[group.name];
 
   const section = document.createElement("section");
-  section.className = "group" + (isClosed ? " group--closed" : "");
-
+  section.className = "group" + (closed ? " group--closed" : "");
   const head = document.createElement("button");
-  head.type = "button";
-  head.className = "group__head";
-  head.setAttribute("aria-expanded", String(!isClosed));
+  head.type = "button"; head.className = "group__head";
+  head.setAttribute("aria-expanded", String(!closed));
   head.setAttribute("aria-controls", "g" + index);
-
-  const caret = document.createElement("span");
-  caret.className = "group__caret";
-  caret.setAttribute("aria-hidden", "true");
-
-  const label = document.createElement("span");
-  label.className = "group__name";
-  label.textContent = group.name;
-
-  const bar = document.createElement("span");
-  bar.className = "group__bar";
-  bar.setAttribute("aria-hidden", "true");
-  const fill = document.createElement("i");
-  fill.style.width = (gd / group.items.length * 100) + "%";
-  bar.appendChild(fill);
-
-  const tally = document.createElement("span");
-  tally.className = "group__tally";
-  tally.textContent = gd + "/" + group.items.length;
-
-  head.appendChild(caret);
-  head.appendChild(label);
-  head.appendChild(bar);
-  head.appendChild(tally);
-
-  /* Flipping one section open or closed is a view preference, so it is saved
-     with the ticks and comes back on the next visit. */
+  const caret = document.createElement("span"); caret.className = "group__caret"; caret.setAttribute("aria-hidden", "true");
+  const label = document.createElement("span"); label.className = "group__name"; label.textContent = group.name;
+  const bar = document.createElement("span"); bar.className = "group__bar"; bar.setAttribute("aria-hidden", "true");
+  const fill = document.createElement("i"); fill.style.width = (gd / group.items.length * 100) + "%"; bar.appendChild(fill);
+  const tally = document.createElement("span"); tally.className = "group__tally"; tally.textContent = gd + "/" + group.items.length;
+  head.append(caret, label, bar, tally);
   head.addEventListener("click", () => {
-    const next = Object.assign({}, collapsed);
-    if (next[group.name]) delete next[group.name]; else next[group.name] = true;
-    collapsed = next;
-    render();
-    save();
+    if (u.collapsed[group.name]) delete u.collapsed[group.name]; else u.collapsed[group.name] = true;
+    render(); save();
   });
   section.appendChild(head);
 
   const bodyWrap = document.createElement("div");
-  bodyWrap.className = "group__body";
-  bodyWrap.id = "g" + index;
+  bodyWrap.className = "group__body"; bodyWrap.id = "g" + index;
   if (group.note) {
     const n = document.createElement("p");
-    n.className = "row__note";
-    n.style.margin = "0 4px 8px";
-    n.textContent = group.note;
+    n.className = "row__note"; n.style.margin = "0 4px 8px"; n.textContent = group.note;
     bodyWrap.appendChild(n);
   }
   for (const item of visible) bodyWrap.appendChild(buildRow(item));
   section.appendChild(bodyWrap);
-
   return section;
 }
 
+function renderTiles() {
+  const tiles = document.getElementById("tiles");
+  tiles.textContent = "";
+  const u = U();
+  if (!u) return;
+  const open = allItems().filter(i => !u.checked[i.id]).map(i => ({ i, d: parseDue(i) })).filter(x => x.d);
+  const now = new Date();
+  const overdue = open.filter(x => x.d < now).length;
+  const next = open.filter(x => x.d >= now).sort((a, b) => a.d - b.d).slice(0, 3);
+  const mk = (num, lab, cls) => {
+    const t = document.createElement("div"); t.className = "tile " + cls;
+    const n = document.createElement("div"); n.className = "tile__num"; n.textContent = num;
+    const l = document.createElement("div"); l.className = "tile__lab"; l.textContent = lab;
+    t.append(n, l); tiles.appendChild(t);
+  };
+  mk(String(overdue), overdue === 1 ? "open task is past due" : "open tasks are past due", overdue ? "tile--urgent" : "");
+  for (const x of next) mk(relDays(x.d), "until " + x.i.name + ", " + fmtDue(x.d, true), (x.d - now) / 86400000 <= 2 ? "tile--urgent" : "tile--warn");
+  if (!next.length) mk("—", "no upcoming dated tasks", "");
+}
+
+function renderUsers() {
+  const sel = document.getElementById("userSel");
+  sel.textContent = "";
+  for (const n of Object.keys(S.users)) {
+    const o = document.createElement("option"); o.value = n; o.textContent = n; o.selected = n === S.current; sel.appendChild(o);
+  }
+  document.getElementById("delUser").disabled = !S.current;
+  const dl = document.getElementById("groupList");
+  dl.textContent = "";
+  if (U()) for (const g of U().groups) { const o = document.createElement("option"); o.value = g.name; dl.appendChild(o); }
+}
+
 function render() {
+  renderUsers();
   const list = document.getElementById("list");
   list.textContent = "";
-  let shown = 0;
-  let currentTrack = null;
-
-  GROUPS.forEach((group, index) => {
-    const section = buildGroup(group, index);
-    if (!section) return;
-
-    if (group.track !== currentTrack) {
-      currentTrack = group.track;
-      const peers = GROUPS.filter(g => g.track === currentTrack).flatMap(g => g.items);
-      const head = document.createElement("div");
-      head.className = "track";
-      const h2 = document.createElement("h2");
-      h2.textContent = currentTrack;
-      const t = document.createElement("span");
-      t.className = "track__tally";
-      t.textContent = peers.filter(i => checked[i.id]).length + " of " + peers.length + " done";
-      head.appendChild(h2);
-      head.appendChild(t);
-      list.appendChild(head);
-    }
-
-    shown += visibleItems(group).length;
-    list.appendChild(section);
-  });
-
-  if (!shown) {
-    const p = document.createElement("p");
-    p.className = "empty";
-    p.textContent = filter === "done" ? "Nothing ticked off yet." : "Everything here is done.";
-    list.appendChild(p);
-  }
-
-  const done = ALL.filter(i => checked[i.id]).length;
-  document.getElementById("doneCount").textContent = done;
-  document.getElementById("totalCount").textContent = ALL.length;
-  document.getElementById("barFill").style.width = (done / ALL.length * 100) + "%";
-
-  const anyOpen = GROUPS.some(g => !collapsed[g.name]);
-  document.getElementById("toggleAll").textContent = anyOpen ? "Collapse all" : "Expand all";
-}
-
-/* ---------- saving ---------- */
-function setSync(state, text) {
-  document.getElementById("sync").dataset.state = state;
-  document.getElementById("syncText").textContent = text;
-}
-
-function toggle(id, on) {
-  /* Build a fresh object rather than mutating the old one. Data handed back by
-     the database can be frozen, and this script is not in strict mode, so
-     writing to a frozen object fails silently and the tick never appears. */
-  const next = Object.assign({}, checked);
-  if (on) next[id] = true; else delete next[id];
-  checked = next;
-  render();
-  save();
-}
-
-function payload() {
-  return { checked: checked, collapsed: collapsed, seeded: seeded, updated: new Date().toISOString() };
-}
-
-async function save() {
-  /* localStorage is written every time, so a copy served from somewhere without
-     the artifact database still remembers its ticks. */
-  try { localStorage.setItem(LOCAL_KEY, JSON.stringify(payload())); } catch (err) { /* private mode */ }
-
-  if (!db) { setSync("off", "Saved in this browser only"); return; }
-  if (writing) { queued = true; return; }
-  writing = true;
-  setSync("load", "Saving");
-  try {
-    await db.doc(DOC_PATH).set(payload());
-    setSync("ok", "Saved");
-  } catch (err) {
-    setSync("off", "Could not save");
-  }
-  writing = false;
-  if (queued) { queued = false; save(); }
-}
-
-function unwrap(snap) {
-  if (!snap) return null;
-  if (typeof snap.data === "function") return snap.data();
-  if (snap.data && typeof snap.data === "object") return snap.data;
-  return snap;
-}
-
-/* Copy saved state in, then tick anything Canvas already showed as submitted
-   that has not been seeded before. Seeding each id once means unticking one of
-   them afterwards actually sticks. */
-function adopt(data) {
-  checked = Object.assign({}, (data && data.checked) || {});
-  collapsed = Object.assign({}, (data && data.collapsed) || {});
-  seeded = ((data && data.seeded) || []).slice();
-  let added = false;
-  for (const id of SEEDS) {
-    if (seeded.indexOf(id) === -1) { checked[id] = true; seeded.push(id); added = true; }
-  }
-  return added;
-}
-
-/* First paint from localStorage, so the page is never empty while the database
-   is still connecting. */
-let localData = null;
-try { localData = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null"); } catch (err) { localData = null; }
-adopt(localData);
-render();
-
-(async () => {
-  if (typeof claude === "undefined" || !claude || typeof claude.use !== "function") {
-    setSync("off", "Saved in this browser only");
-    save();
+  const u = U();
+  if (!u) {
+    document.getElementById("sub").textContent = "Add tasks, make a user for yourself, and pull in your Canvas assignments. Everything is saved in this browser.";
+    const w = document.createElement("div");
+    w.className = "welcome";
+    w.append("Welcome. Create a user to start tracking.");
+    const a = document.createElement("div"); a.className = "actions";
+    const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = "+ Add user";
+    b.addEventListener("click", addUser);
+    a.appendChild(b); w.appendChild(a);
+    list.appendChild(w);
+    document.getElementById("doneCount").textContent = 0;
+    document.getElementById("totalCount").textContent = 0;
+    document.getElementById("barFill").style.width = "0%";
+    document.getElementById("tiles").textContent = "";
     return;
   }
-  const timer = setTimeout(() => setSync("off", "Saved in this browser only"), 10000);
-  try {
-    db = await claude.use("db");
-    if (!db) { clearTimeout(timer); setSync("off", "Saved in this browser only"); return; }
-
-    const ref = db.doc(DOC_PATH);
-    const first = unwrap(await ref.get());
-    clearTimeout(timer);
-    const added = adopt(first);
-    render();
-    setSync("ok", "Saved");
-    if (added) save();
-
-    if (typeof ref.onSnapshot === "function") {
-      ref.onSnapshot(snap => {
-        const d = unwrap(snap);
-        if (!d) return;
-        if (writing || queued) return;
-        const before = JSON.stringify([checked, collapsed]);
-        adopt(d);
-        if (JSON.stringify([checked, collapsed]) !== before) render();
-      }, () => {});
+  document.getElementById("sub").textContent = S.current + "'s tasks. Ticks and edits are saved in this browser.";
+  let shown = 0, track = null;
+  u.groups.forEach((g, idx) => {
+    const sec = buildGroup(g, idx);
+    if (!sec) return;
+    if (g.track !== track) {
+      track = g.track;
+      const peers = u.groups.filter(x => x.track === track).flatMap(x => x.items);
+      const head = document.createElement("div"); head.className = "track";
+      const h2 = document.createElement("h2"); h2.textContent = track;
+      const t = document.createElement("span"); t.className = "track__tally";
+      t.textContent = peers.filter(i => u.checked[i.id]).length + " of " + peers.length + " done";
+      head.append(h2, t); list.appendChild(head);
     }
-  } catch (err) {
-    clearTimeout(timer);
-    setSync("off", "Saved in this browser only");
+    shown += visibleItems(g).length;
+    list.appendChild(sec);
+  });
+  if (!shown) {
+    const p = document.createElement("p"); p.className = "empty";
+    p.textContent = allItems().length ? (filter === "done" ? "Nothing ticked off yet." : "Everything here is done.") : "No tasks yet. Use + Add task or connect Canvas.";
+    list.appendChild(p);
+    if (!allItems().length) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn btn--ghost"; b.textContent = "Load Ahad's example list";
+      b.addEventListener("click", () => { seedUser(u); save(); render(); });
+      list.appendChild(b);
+    }
   }
-})();
+  const items = allItems(), done = items.filter(i => u.checked[i.id]).length;
+  document.getElementById("doneCount").textContent = done;
+  document.getElementById("totalCount").textContent = items.length;
+  document.getElementById("barFill").style.width = (items.length ? done / items.length * 100 : 0) + "%";
+  document.getElementById("toggleAll").textContent = u.groups.some(g => !u.collapsed[g.name]) ? "Collapse all" : "Expand all";
+  renderTiles();
+}
+
+/* ---------- mutations ---------- */
+function toggle(id, on) {
+  const c = U().checked;
+  if (on) c[id] = true; else delete c[id];
+  render(); save();
+}
+function findItem(id) {
+  for (const g of U().groups) { const i = g.items.find(x => x.id === id); if (i) return { g, i }; }
+  return null;
+}
+function removeItem(id) {
+  const f = findItem(id); if (!f) return;
+  f.g.items = f.g.items.filter(x => x.id !== id);
+  U().groups = U().groups.filter(g => g.items.length);
+  delete U().checked[id];
+  render(); save();
+}
+function groupFor(name, track) {
+  let g = U().groups.find(x => x.name === name);
+  if (!g) { g = { track: track || "My tasks", name, items: [] }; U().groups.push(g); }
+  return g;
+}
+
+/* ---------- users ---------- */
+function addUser() {
+  const n = (prompt("Name for the new user:") || "").trim().slice(0, 40);
+  if (!n || n === "__proto__") return;
+  if (S.users[n]) { S.current = n; render(); save(); return; }
+  S.users[n] = blankUser(); S.current = n;
+  render(); save();
+}
+document.getElementById("addUser").addEventListener("click", addUser);
+document.getElementById("delUser").addEventListener("click", () => {
+  if (!S.current) return;
+  if (!confirm('Delete user "' + S.current + '" and all of their tasks from this browser? This cannot be undone.')) return;
+  delete S.users[S.current];
+  S.current = Object.keys(S.users)[0] || "";
+  render(); save();
+});
+document.getElementById("userSel").addEventListener("change", e => { S.current = e.target.value; render(); save(); });
+
+/* ---------- panels ---------- */
+function openPanel(id) {
+  for (const p of ["pAdd", "pCanvas", "pData"]) {
+    const el = document.getElementById(p);
+    el.classList.toggle("open", p === id && !el.classList.contains("open"));
+  }
+}
+function needUser() { if (!U()) addUser(); return !!U(); }
+document.getElementById("openAdd").addEventListener("click", () => { if (!needUser()) return; resetForm(); openPanel("pAdd"); document.getElementById("fName").focus(); });
+document.getElementById("openCanvas").addEventListener("click", () => {
+  if (!needUser()) return;
+  document.getElementById("cvUrl").value = (U().canvas && U().canvas.url) || "";
+  syncOpenLink(); openPanel("pCanvas");
+});
+document.getElementById("openData").addEventListener("click", () => { if (needUser()) openPanel("pData"); });
+
+/* ---------- add / edit form ---------- */
+function resetForm() {
+  editingId = null;
+  document.getElementById("taskForm").reset();
+  document.getElementById("addTitle").textContent = "Add task";
+  document.getElementById("fSave").textContent = "Add task";
+}
+function startEdit(id) {
+  const f = findItem(id); if (!f) return;
+  editingId = id;
+  const d = parseDue(f.i);
+  document.getElementById("fName").value = f.i.name;
+  document.getElementById("fGroup").value = f.g.name;
+  document.getElementById("fUrl").value = f.i.url || "";
+  document.getElementById("fNote").value = f.i.note || "";
+  const pad = n => String(n).padStart(2, "0");
+  document.getElementById("fDate").value = d ? d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) : "";
+  document.getElementById("fTime").value = d && (f.i.hasTime || /\d:\d\d/.test(f.i.due || "")) ? pad(d.getHours()) + ":" + pad(d.getMinutes()) : "";
+  document.getElementById("addTitle").textContent = "Edit task";
+  document.getElementById("fSave").textContent = "Save changes";
+  document.getElementById("pAdd").classList.add("open");
+  document.getElementById("pAdd").scrollIntoView({ behavior: "smooth", block: "center" });
+  document.getElementById("fName").focus();
+}
+document.getElementById("fCancel").addEventListener("click", () => { resetForm(); document.getElementById("pAdd").classList.remove("open"); });
+document.getElementById("taskForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = document.getElementById("fName").value.trim();
+  if (!name) return;
+  const gname = document.getElementById("fGroup").value.trim() || "General";
+  const url = document.getElementById("fUrl").value.trim();
+  const note = document.getElementById("fNote").value.trim();
+  const ds = document.getElementById("fDate").value, ts = document.getElementById("fTime").value;
+  const fields = { name };
+  if (note) fields.note = note;
+  if (safeUrl(url)) fields.url = url;
+  if (ds) { fields.iso = new Date(ds + "T" + (ts || "23:59")).toISOString(); fields.hasTime = !!ts; }
+
+  if (editingId) {
+    const f = findItem(editingId);
+    if (f) {
+      for (const k of ["note", "url", "iso", "hasTime", "due"]) delete f.i[k];
+      Object.assign(f.i, fields);
+      if (f.g.name !== gname) {
+        f.g.items = f.g.items.filter(x => x.id !== editingId);
+        groupFor(gname, f.g.track).items.push(f.i);
+        U().groups = U().groups.filter(g => g.items.length);
+      }
+    }
+  } else {
+    groupFor(gname).items.push(Object.assign({ id: uid() }, fields));
+  }
+  resetForm();
+  document.getElementById("pAdd").classList.remove("open");
+  render(); save();
+});
+
+/* ---------- Canvas calendar feed ---------- */
+function setCv(text, cls) { const m = document.getElementById("cvMsg"); m.textContent = text; m.className = "msg " + (cls || ""); }
+function syncOpenLink() {
+  const u = document.getElementById("cvUrl").value.trim().replace(/^webcal:/i, "https:");
+  const a = document.getElementById("cvOpen");
+  a.href = safeUrl(u) || "#"; a.style.visibility = safeUrl(u) ? "visible" : "hidden";
+}
+document.getElementById("cvUrl").addEventListener("input", syncOpenLink);
+
+function parseIcs(text) {
+  const lines = text.replace(/\r\n[ \t]/g, "").replace(/\n[ \t]/g, "").split(/\r?\n/);
+  const events = []; let cur = null;
+  for (const line of lines) {
+    if (line === "BEGIN:VEVENT") cur = {};
+    else if (line === "END:VEVENT") { if (cur) events.push(cur); cur = null; }
+    else if (cur) {
+      const i = line.indexOf(":"); if (i < 0) continue;
+      const key = line.slice(0, i).split(";")[0].toUpperCase();
+      const val = line.slice(i + 1).replace(/\\n/g, " ").replace(/\\([,;\\])/g, "$1");
+      if (["SUMMARY", "UID", "URL"].includes(key)) cur[key] = val;
+      if (key === "DTSTART" || key === "DTEND") cur[key] = { v: val };
+    }
+  }
+  return events;
+}
+function icsDate(o) {
+  if (!o) return null;
+  const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(o.v);
+  if (!m) return null;
+  if (!m[4]) return { d: new Date(+m[1], m[2] - 1, +m[3], 23, 59), hasTime: false };
+  return { d: m[7] ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6])) : new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]), hasTime: true };
+}
+function importIcs(text) {
+  const events = parseIcs(text);
+  if (!events.length) { setCv("No events found. Is this a Canvas .ics calendar feed?", "err"); return; }
+  let added = 0, updated = 0;
+  for (const ev of events) {
+    const when = icsDate(ev.DTSTART || ev.DTEND);
+    if (!ev.SUMMARY || !ev.UID) continue;
+    const m = /^(.*?)\s*\[([^\]]+)\]\s*$/.exec(ev.SUMMARY);
+    const title = m ? m[1] : ev.SUMMARY, course = m ? m[2] : "Canvas";
+    const id = "cv-" + ev.UID.replace(/[^\w-]/g, "").slice(0, 60);
+    const fields = { name: title };
+    if (safeUrl(ev.URL)) fields.url = ev.URL;
+    if (when) { fields.iso = when.d.toISOString(); fields.hasTime = when.hasTime; }
+    const ex = findItem(id);
+    if (ex) { Object.assign(ex.i, fields); updated++; }
+    else { groupFor(course, "Canvas").items.push(Object.assign({ id }, fields)); added++; }
+  }
+  save(); render();
+  setCv("Imported " + added + " new and refreshed " + updated + " existing Canvas items.", "ok");
+}
+document.getElementById("cvSync").addEventListener("click", async () => {
+  const url = document.getElementById("cvUrl").value.trim().replace(/^webcal:/i, "https:");
+  if (!safeUrl(url)) { setCv("Paste a Canvas calendar feed link first.", "err"); return; }
+  U().canvas = { url }; save();
+  setCv("Syncing…");
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    importIcs(await r.text());
+  } catch (e) {
+    setCv("Your browser blocked reading the feed directly (Canvas does not allow it). Use \"Open feed link\" to download the .ics file, then upload it below. Re-upload whenever you want to refresh.", "err");
+  }
+});
+document.getElementById("cvFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  importIcs(await f.text()); e.target.value = "";
+});
+document.getElementById("cvParse").addEventListener("click", () => {
+  const t = document.getElementById("cvText").value.trim();
+  if (!t) { setCv("Paste the .ics text first.", "err"); return; }
+  importIcs(t);
+});
+
+/* ---------- export / import ---------- */
+function setData(text, cls) { const m = document.getElementById("dataMsg"); m.textContent = text; m.className = "msg " + (cls || ""); }
+document.getElementById("doExport").addEventListener("click", () => {
+  const u = U();
+  const blob = new Blob([JSON.stringify({ user: S.current, groups: u.groups, checked: u.checked }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "tracker-" + S.current.replace(/\W+/g, "_") + ".json";
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+document.getElementById("doImport").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!data || !Array.isArray(data.groups)) throw new Error("bad");
+    let n = 0;
+    for (const g of data.groups) {
+      if (!g || typeof g.name !== "string" || !Array.isArray(g.items)) continue;
+      const tg = groupFor(String(g.name).slice(0, 80), String(g.track || "Imported").slice(0, 80));
+      for (const it of g.items) {
+        if (!it || typeof it.name !== "string") continue;
+        const clean = { id: String(it.id || uid()).slice(0, 80), name: it.name.slice(0, 200) };
+        for (const k of ["note", "due", "level", "kind", "iso"]) if (typeof it[k] === "string") clean[k] = it[k].slice(0, 300);
+        if (typeof it.pts === "number") clean.pts = it.pts;
+        if (typeof it.hasTime === "boolean") clean.hasTime = it.hasTime;
+        if (it.required === true) clean.required = true;
+        if (safeUrl(it.url)) clean.url = it.url;
+        if (findItem(clean.id)) continue;
+        tg.items.push(clean); n++;
+      }
+    }
+    if (data.checked && typeof data.checked === "object") for (const k of Object.keys(data.checked)) if (data.checked[k] && findItem(k)) U().checked[k] = true;
+    save(); render();
+    setData("Imported " + n + " new tasks.", "ok");
+  } catch (err) { setData("That file is not a tracker export.", "err"); }
+  e.target.value = "";
+});
 
 /* ---------- controls ---------- */
-document.querySelectorAll(".seg button").forEach(btn => {
-  btn.addEventListener("click", () => {
-    filter = btn.dataset.filter;
-    document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
-    render();
-  });
+document.querySelectorAll(".seg button").forEach(btn => btn.addEventListener("click", () => {
+  filter = btn.dataset.filter;
+  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+  render();
+}));
+document.getElementById("toggleAll").addEventListener("click", () => {
+  const u = U(); if (!u) return;
+  const anyOpen = u.groups.some(g => !u.collapsed[g.name]);
+  u.collapsed = {};
+  if (anyOpen) for (const g of u.groups) u.collapsed[g.name] = true;
+  render(); save();
 });
 
-document.getElementById("toggleAll").addEventListener("click", () => {
-  const anyOpen = GROUPS.some(g => !collapsed[g.name]);
-  const next = {};
-  if (anyOpen) for (const g of GROUPS) next[g.name] = true;
-  collapsed = next;
-  render();
-  save();
-});
+load();
+render();
 </script>
 </body>
 </html>
