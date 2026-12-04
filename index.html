@@ -325,7 +325,6 @@ textarea { width:100%; min-height:90px; }
 </div>
 <script>
 var UT = "https://utexas.instructure.com/courses/";
-var JIRA = "https://togetherwork.atlassian.net/browse/";
 var LC = "https://launchcode.instructure.com/courses/262/modules/items/";
 
 const SEED = [
@@ -512,23 +511,34 @@ const SEED = [
       { id: "ut-7743042", name: "Informational Interview Share Out", pts: 1, due: "was Mon 11/9", level: "urgent", url: UT + "1453307/assignments/7743042" }
     ]
   },
+  /* ---------------- Job search ---------------- */
+  {
+    track: "Job search",
+    name: "Interviews & online assessments",
+    items: [
+      { id: "j-kyndryl", name: "Kyndryl interview", due: "Mon 12/7", level: "soon", note: "Add the time with Edit." },
+      { id: "j-bcg-oa", name: "BCG online assessment", note: "Add the deadline with Edit." },
+      { id: "j-lseg-oa", name: "LSEG online assessment", note: "Add the deadline with Edit." },
+      { id: "j-integrafec-oa", name: "integraFEC online assessment", note: "Add the deadline with Edit." }
+    ]
+  },
   /* ---------------- Work ---------------- */
   {
     track: "Work",
     name: "DSP bugs in progress",
     items: [
-      { id: "w-dsp-9507", name: "DSP-9507 Dates use the full month name and a zero-padded day", url: JIRA + "DSP-9507", note: "In progress. Low." },
-      { id: "w-dsp-9503", name: "DSP-9503 Directory table: Class Enrollment separator and blank cells", url: JIRA + "DSP-9503", note: "In progress. Low." },
-      { id: "w-dsp-9935", name: "DSP-9935 Tables: M.I. shows an empty cell instead of a dash", url: JIRA + "DSP-9935", note: "In progress." },
-      { id: "w-dsp-9502", name: "DSP-9502 Directory table: Age column sorts as text", url: JIRA + "DSP-9502", note: "In progress." },
-      { id: "w-dsp-9875", name: "DSP-9875 Upcoming Birthdays: rows not sorted soonest first", url: JIRA + "DSP-9875", note: "In progress." },
-      { id: "w-dsp-9913", name: "DSP-9913 Class Activity / Season History tables: name columns not frozen", url: JIRA + "DSP-9913", note: "In progress." },
-      { id: "w-dsp-9334", name: "DSP-9334 Summary tooltips: filter info icons missing, KPI texts differ", url: JIRA + "DSP-9334", note: "In progress." },
-      { id: "w-dsp-9335", name: "DSP-9335 Class Activity tooltips: filter info icons missing, KPI tooltips differ", url: JIRA + "DSP-9335", note: "In progress." },
-      { id: "w-dsp-9336", name: "DSP-9336 Season History tooltips: filter info icons missing, KPI tooltips differ", url: JIRA + "DSP-9336", note: "In progress." },
-      { id: "w-dsp-9874", name: "DSP-9874 Directory table sort: dates sort as text, not by calendar", url: JIRA + "DSP-9874", note: "In progress." },
-      { id: "w-dsp-9512", name: "DSP-9512 Directory export: ACTIVE column is named \"CountIf of Is Active\"", url: JIRA + "DSP-9512", note: "In progress. Low." },
-      { id: "w-gngr-58043", name: "GNGR-58043 Revenue & Payments / Reservation Demand & Occupancy: tables in small scroll boxes, large empty areas", url: JIRA + "GNGR-58043", note: "In progress. Low." }
+      { id: "w-dsp-9507", name: "DSP-9507 Dates use the full month name and a zero-padded day", note: "In progress. Low." },
+      { id: "w-dsp-9503", name: "DSP-9503 Directory table: Class Enrollment separator and blank cells", note: "In progress. Low." },
+      { id: "w-dsp-9935", name: "DSP-9935 Tables: M.I. shows an empty cell instead of a dash", note: "In progress." },
+      { id: "w-dsp-9502", name: "DSP-9502 Directory table: Age column sorts as text", note: "In progress." },
+      { id: "w-dsp-9875", name: "DSP-9875 Upcoming Birthdays: rows not sorted soonest first", note: "In progress." },
+      { id: "w-dsp-9913", name: "DSP-9913 Class Activity / Season History tables: name columns not frozen", note: "In progress." },
+      { id: "w-dsp-9334", name: "DSP-9334 Summary tooltips: filter info icons missing, KPI texts differ", note: "In progress." },
+      { id: "w-dsp-9335", name: "DSP-9335 Class Activity tooltips: filter info icons missing, KPI tooltips differ", note: "In progress." },
+      { id: "w-dsp-9336", name: "DSP-9336 Season History tooltips: filter info icons missing, KPI tooltips differ", note: "In progress." },
+      { id: "w-dsp-9874", name: "DSP-9874 Directory table sort: dates sort as text, not by calendar", note: "In progress." },
+      { id: "w-dsp-9512", name: "DSP-9512 Directory export: ACTIVE column is named \"CountIf of Is Active\"", note: "In progress. Low." },
+      { id: "w-gngr-58043", name: "GNGR-58043 Revenue & Payments / Reservation Demand & Occupancy: tables in small scroll boxes, large empty areas", note: "In progress. Low." }
     ]
   }
 
@@ -580,6 +590,8 @@ function load() {
     save();
   }
   S.seen = S.seen || []; S.checked = S.checked || {}; S.collapsed = S.collapsed || {}; S.canvas = S.canvas || {};
+  /* Work tickets no longer carry links; clear any saved from an earlier version. */
+  for (const g of S.groups) for (const it of g.items) if (/^w-/.test(it.id)) delete it.url;
   const before = S.seen.length;
   addSeedItems();
   if (S.seen.length !== before) save();
