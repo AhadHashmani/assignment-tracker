@@ -247,14 +247,9 @@ textarea { width:100%; min-height:90px; }
 <div class="wrap">
 
   <h1>Assignment tracker</h1>
-  <p class="sub" id="sub">Add tasks, make a user for yourself, and pull in your Canvas assignments. Everything is saved in this browser.</p>
+  <p class="sub" id="sub">LaunchCode, UT Austin and work. Add tasks, pull in Canvas, tick things off. Everything is saved in this browser.</p>
 
   <div class="bar2">
-    <label for="userSel">User</label>
-    <select id="userSel" aria-label="User"></select>
-    <button type="button" class="btn btn--ghost" id="addUser">+ Add user</button>
-    <button type="button" class="btn btn--ghost btn--danger" id="delUser">Delete user</button>
-    <span style="flex:1"></span>
     <button type="button" class="btn" id="openAdd">+ Add task</button>
     <button type="button" class="btn btn--ghost" id="openCanvas">Canvas</button>
     <button type="button" class="btn btn--ghost" id="openData">Export / Import</button>
@@ -296,7 +291,7 @@ textarea { width:100%; min-height:90px; }
 
   <section class="panel" id="pData" aria-label="Export or import">
     <h3>Export / Import</h3>
-    <p class="hint" style="margin-top:0">Export saves this user's tasks and ticks to a file. Import adds the tasks from such a file (or a task list someone sent you) to the selected user.</p>
+    <p class="hint" style="margin-top:0">Export saves your tasks and ticks to a file. Import adds the tasks from such a file.</p>
     <div class="actions" style="margin-top:10px">
       <button type="button" class="btn" id="doExport">Export this user</button>
       <input type="file" id="doImport" accept=".json,application/json">
@@ -325,11 +320,12 @@ textarea { width:100%; min-height:90px; }
   <div id="list"></div>
 
   <footer>
-    <p>Each person who opens this link gets their own users and tasks, stored in their own browser. Nothing is sent to a server. Use Export to move your list to another device.</p>
+    <p>Saved in this browser only. Use Export / Import to move the list to another device.</p>
   </footer>
 </div>
 <script>
 var UT = "https://utexas.instructure.com/courses/";
+var JIRA = "https://togetherwork.atlassian.net/browse/";
 var LC = "https://launchcode.instructure.com/courses/262/modules/items/";
 
 const SEED = [
@@ -515,36 +511,75 @@ const SEED = [
       { id: "ut-7743046", name: "Questions for Alumni Panel", pts: 1, due: "was Fri 10/23", level: "urgent", url: UT + "1453307/assignments/7743046" },
       { id: "ut-7743042", name: "Informational Interview Share Out", pts: 1, due: "was Mon 11/9", level: "urgent", url: UT + "1453307/assignments/7743042" }
     ]
+  },
+  /* ---------------- Work ---------------- */
+  {
+    track: "Work",
+    name: "DSP bugs in progress",
+    items: [
+      { id: "w-dsp-9507", name: "DSP-9507 Dates use the full month name and a zero-padded day", url: JIRA + "DSP-9507", note: "In progress. Low." },
+      { id: "w-dsp-9503", name: "DSP-9503 Directory table: Class Enrollment separator and blank cells", url: JIRA + "DSP-9503", note: "In progress. Low." },
+      { id: "w-dsp-9935", name: "DSP-9935 Tables: M.I. shows an empty cell instead of a dash", url: JIRA + "DSP-9935", note: "In progress." },
+      { id: "w-dsp-9502", name: "DSP-9502 Directory table: Age column sorts as text", url: JIRA + "DSP-9502", note: "In progress." },
+      { id: "w-dsp-9875", name: "DSP-9875 Upcoming Birthdays: rows not sorted soonest first", url: JIRA + "DSP-9875", note: "In progress." },
+      { id: "w-dsp-9913", name: "DSP-9913 Class Activity / Season History tables: name columns not frozen", url: JIRA + "DSP-9913", note: "In progress." },
+      { id: "w-dsp-9334", name: "DSP-9334 Summary tooltips: filter info icons missing, KPI texts differ", url: JIRA + "DSP-9334", note: "In progress." },
+      { id: "w-dsp-9335", name: "DSP-9335 Class Activity tooltips: filter info icons missing, KPI tooltips differ", url: JIRA + "DSP-9335", note: "In progress." },
+      { id: "w-dsp-9336", name: "DSP-9336 Season History tooltips: filter info icons missing, KPI tooltips differ", url: JIRA + "DSP-9336", note: "In progress." }
+    ]
   }
+
 ];
 
 /* ---------- state ----------
-   S = { current, users: { name: { groups:[{track,name,items:[]}], checked:{}, collapsed:{}, seeded:[], canvas:{} } } } */
-const KEY = "assignment-tracker-v3";
+   S = { groups:[{track,name,items:[]}], checked:{}, collapsed:{}, seen:[], canvas:{} }
+   `seen` lists every built-in item id already added, so items you delete stay deleted
+   while newly added built-in items still appear on the next visit. */
+const KEY = "assignment-tracker-v4";
 let S = null;
 let filter = "all";
 let editingId = null;
 
-function blankUser() { return { groups: [], checked: {}, collapsed: {}, seeded: [], canvas: {} }; }
-function seedUser(u) {
-  u.groups = JSON.parse(JSON.stringify(SEED));
-  for (const g of u.groups) for (const i of g.items) if (i.pre) { u.checked[i.id] = true; u.seeded.push(i.id); }
-  return u;
+function addSeedItems() {
+  for (const sg of SEED) {
+    for (const it of sg.items) {
+      if (S.seen.indexOf(it.id) !== -1) continue;
+      S.seen.push(it.id);
+      let g = S.groups.find(x => x.name === sg.name);
+      if (!g) { g = { track: sg.track, name: sg.name, items: [] }; S.groups.push(g); }
+      if (sg.note && !g.note) g.note = sg.note;
+      g.items.push(JSON.parse(JSON.stringify(it)));
+      if (it.pre) S.checked[it.id] = true;
+    }
+  }
 }
 function load() {
   try { S = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { S = null; }
-  if (S && S.users && Object.keys(S.users).length) { if (!S.users[S.current]) S.current = Object.keys(S.users)[0]; return; }
-  S = { current: "", users: {} };
-  /* Migrate ticks from the old single-list version in this browser. */
-  let old = null;
-  try { old = JSON.parse(localStorage.getItem("assignment-tracker-v2") || "null"); } catch (e) {}
-  if (old) {
-    const u = seedUser(blankUser());
-    Object.assign(u.checked, old.checked || {});
-    u.collapsed = old.collapsed || {};
-    S.users["Ahad"] = u; S.current = "Ahad";
+  if (!S || !Array.isArray(S.groups)) {
+    S = { groups: [], checked: {}, collapsed: {}, seen: [], canvas: {} };
+    /* First run of this version: carry over ticks from the older versions in this browser. */
+    let v2 = null, v3 = null;
+    try { v2 = JSON.parse(localStorage.getItem("assignment-tracker-v2") || "null"); } catch (e) {}
+    try { v3 = JSON.parse(localStorage.getItem("assignment-tracker-v3") || "null"); } catch (e) {}
+    addSeedItems();
+    if (v2) { Object.assign(S.checked, v2.checked || {}); S.collapsed = v2.collapsed || {}; }
+    const u3 = v3 && v3.users && (v3.users[v3.current] || Object.values(v3.users)[0]);
+    if (u3) {
+      Object.assign(S.checked, u3.checked || {});
+      for (const g of u3.groups || []) for (const it of g.items || []) {
+        if (S.groups.some(x => x.items.some(y => y.id === it.id))) continue;
+        let tg = S.groups.find(x => x.name === g.name);
+        if (!tg) { tg = { track: g.track, name: g.name, items: [] }; S.groups.push(tg); }
+        tg.items.push(it);
+      }
+      S.canvas = u3.canvas || {};
+    }
     save();
   }
+  S.seen = S.seen || []; S.checked = S.checked || {}; S.collapsed = S.collapsed || {}; S.canvas = S.canvas || {};
+  const before = S.seen.length;
+  addSeedItems();
+  if (S.seen.length !== before) save();
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); setSync("ok", "Saved in this browser"); }
@@ -554,7 +589,7 @@ function setSync(state, text) {
   document.getElementById("sync").dataset.state = state;
   document.getElementById("syncText").textContent = text;
 }
-const U = () => S.users[S.current];
+const U = () => S;
 const allItems = () => (U() ? U().groups.flatMap(g => g.items) : []);
 const uid = () => "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const safeUrl = u => (/^https?:\/\//i.test(u || "") ? u : "");
@@ -718,40 +753,17 @@ function renderTiles() {
   if (!next.length) mk("—", "no upcoming dated tasks", "");
 }
 
-function renderUsers() {
-  const sel = document.getElementById("userSel");
-  sel.textContent = "";
-  for (const n of Object.keys(S.users)) {
-    const o = document.createElement("option"); o.value = n; o.textContent = n; o.selected = n === S.current; sel.appendChild(o);
-  }
-  document.getElementById("delUser").disabled = !S.current;
+function renderGroupList() {
   const dl = document.getElementById("groupList");
   dl.textContent = "";
-  if (U()) for (const g of U().groups) { const o = document.createElement("option"); o.value = g.name; dl.appendChild(o); }
+  for (const g of U().groups) { const o = document.createElement("option"); o.value = g.name; dl.appendChild(o); }
 }
 
 function render() {
-  renderUsers();
+  renderGroupList();
   const list = document.getElementById("list");
   list.textContent = "";
   const u = U();
-  if (!u) {
-    document.getElementById("sub").textContent = "Add tasks, make a user for yourself, and pull in your Canvas assignments. Everything is saved in this browser.";
-    const w = document.createElement("div");
-    w.className = "welcome";
-    w.append("Welcome. Create a user to start tracking.");
-    const a = document.createElement("div"); a.className = "actions";
-    const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = "+ Add user";
-    b.addEventListener("click", addUser);
-    a.appendChild(b); w.appendChild(a);
-    list.appendChild(w);
-    document.getElementById("doneCount").textContent = 0;
-    document.getElementById("totalCount").textContent = 0;
-    document.getElementById("barFill").style.width = "0%";
-    document.getElementById("tiles").textContent = "";
-    return;
-  }
-  document.getElementById("sub").textContent = S.current + "'s tasks. Ticks and edits are saved in this browser.";
   let shown = 0, track = null;
   u.groups.forEach((g, idx) => {
     const sec = buildGroup(g, idx);
@@ -772,11 +784,6 @@ function render() {
     const p = document.createElement("p"); p.className = "empty";
     p.textContent = allItems().length ? (filter === "done" ? "Nothing ticked off yet." : "Everything here is done.") : "No tasks yet. Use + Add task or connect Canvas.";
     list.appendChild(p);
-    if (!allItems().length) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "btn btn--ghost"; b.textContent = "Load Ahad's example list";
-      b.addEventListener("click", () => { seedUser(u); save(); render(); });
-      list.appendChild(b);
-    }
   }
   const items = allItems(), done = items.filter(i => u.checked[i.id]).length;
   document.getElementById("doneCount").textContent = done;
@@ -809,24 +816,6 @@ function groupFor(name, track) {
   return g;
 }
 
-/* ---------- users ---------- */
-function addUser() {
-  const n = (prompt("Name for the new user:") || "").trim().slice(0, 40);
-  if (!n || n === "__proto__") return;
-  if (S.users[n]) { S.current = n; render(); save(); return; }
-  S.users[n] = blankUser(); S.current = n;
-  render(); save();
-}
-document.getElementById("addUser").addEventListener("click", addUser);
-document.getElementById("delUser").addEventListener("click", () => {
-  if (!S.current) return;
-  if (!confirm('Delete user "' + S.current + '" and all of their tasks from this browser? This cannot be undone.')) return;
-  delete S.users[S.current];
-  S.current = Object.keys(S.users)[0] || "";
-  render(); save();
-});
-document.getElementById("userSel").addEventListener("change", e => { S.current = e.target.value; render(); save(); });
-
 /* ---------- panels ---------- */
 function openPanel(id) {
   for (const p of ["pAdd", "pCanvas", "pData"]) {
@@ -834,14 +823,12 @@ function openPanel(id) {
     el.classList.toggle("open", p === id && !el.classList.contains("open"));
   }
 }
-function needUser() { if (!U()) addUser(); return !!U(); }
-document.getElementById("openAdd").addEventListener("click", () => { if (!needUser()) return; resetForm(); openPanel("pAdd"); document.getElementById("fName").focus(); });
+document.getElementById("openAdd").addEventListener("click", () => { resetForm(); openPanel("pAdd"); document.getElementById("fName").focus(); });
 document.getElementById("openCanvas").addEventListener("click", () => {
-  if (!needUser()) return;
   document.getElementById("cvUrl").value = (U().canvas && U().canvas.url) || "";
   syncOpenLink(); openPanel("pCanvas");
 });
-document.getElementById("openData").addEventListener("click", () => { if (needUser()) openPanel("pData"); });
+document.getElementById("openData").addEventListener("click", () => openPanel("pData"));
 
 /* ---------- add / edit form ---------- */
 function resetForm() {
@@ -979,9 +966,9 @@ document.getElementById("cvParse").addEventListener("click", () => {
 function setData(text, cls) { const m = document.getElementById("dataMsg"); m.textContent = text; m.className = "msg " + (cls || ""); }
 document.getElementById("doExport").addEventListener("click", () => {
   const u = U();
-  const blob = new Blob([JSON.stringify({ user: S.current, groups: u.groups, checked: u.checked }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ groups: u.groups, checked: u.checked }, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = "tracker-" + S.current.replace(/\W+/g, "_") + ".json";
+  a.href = URL.createObjectURL(blob); a.download = "assignment-tracker.json";
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 document.getElementById("doImport").addEventListener("change", async e => {
