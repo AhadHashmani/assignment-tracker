@@ -336,10 +336,11 @@ const SEED = [
       { id: "m2a", name: "Milestone 2A — Project setup (Vite, React Router, repo)", due: "Mon 11/30", pre: true,
         note: "Done 12/7. Repo github.com/AhadHashmani/fuellog, linked to the FuelLog project board." },
       { id: "m2b", name: "Milestone 2B — Core feature functionality", due: "Mon 12/7", level: "soon",
-        note: "Done 12/7 and pushed to main: Workouts page with add, list, edit, delete and check-off; state in parent, form validation, empty-list message. Tested, no console errors." },
+        note: "Done 12/7: Workouts page with dropdowns for exercise, day, sets and reps; add, edit, delete, check-off; grouped by day; state in parent, validation, empty-list message." },
       { id: "m2c", name: "Milestone 2C — CSS and responsive layout", due: "Wed 12/9", level: "soon",
-        note: "Draft pushed on branch feature/styling (two breakpoints). Open a PR, review and merge by 12/9." },
-      { id: "m2d", name: "Milestone 2D — Additional features", due: "Mon 12/14", level: "urgent" },
+        note: "Done early 12/7: color variables, mobile-first layout, breakpoints at 600px and 900px, hover effects, styled Home page." },
+      { id: "m2d", name: "Milestone 2D — Additional features", due: "Mon 12/14", level: "urgent",
+        note: "Started: muscle map body diagram, workout summary and day filter are done. Still to do: Nutrition meal log, About content, an image with alt text." },
       { id: "m2e", name: "Milestone 2E — Testing and debugging", due: "Mon 12/14", level: "urgent" },
       { id: "m2f", name: "Milestone 2F — Submit codebase and tracker", due: "Mon 12/14, 5:30 PM", level: "urgent",
         note: "Drop deadline. After this, no changes to main except deployment config." },
@@ -596,13 +597,14 @@ function load() {
   for (const g of S.groups) for (const it of g.items) if (/^w-/.test(it.id)) delete it.url;
   const before = S.seen.length;
   /* 12/7 update: refresh milestone notes in saved lists and tick 2B. */
-  if (!S.seen.includes("upd-1207b")) {
-    S.seen.push("upd-1207b");
+  if (!S.seen.includes("upd-1207c")) {
+    S.seen.push("upd-1207c");
     S.checked.m2b = true;
+    S.checked.m2c = true;
     const fresh = {};
     for (const sg of SEED) for (const it of sg.items) fresh[it.id] = it;
     for (const g of S.groups) for (const it of g.items) {
-      if (/^m2[abc]$/.test(it.id) && fresh[it.id]) it.note = fresh[it.id].note;
+      if (/^m2[abcd]$/.test(it.id) && fresh[it.id]) it.note = fresh[it.id].note;
     }
   }
   addSeedItems();
