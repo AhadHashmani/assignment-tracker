@@ -340,7 +340,7 @@ const SEED = [
       { id: "m2c", name: "Milestone 2C — CSS and responsive layout", due: "Wed 12/9", level: "soon",
         note: "Done early 12/7: color variables, mobile-first layout, breakpoints at 600px and 900px, hover effects, styled Home page." },
       { id: "m2d", name: "Milestone 2D — Additional features", due: "Mon 12/14", level: "urgent",
-        note: "Started: muscle map body diagram, workout summary and day filter are done. Still to do: Nutrition meal log, About content, an image with alt text." },
+        note: "Done 12/14: Nutrition meal log with calorie and protein goals, About page with image and alt text, plus muscle map, workout summary and day filter." },
       { id: "m2e", name: "Milestone 2E — Testing and debugging", due: "Mon 12/14", level: "urgent" },
       { id: "m2f", name: "Milestone 2F — Submit codebase and tracker", due: "Mon 12/14, 5:30 PM", level: "urgent",
         note: "Drop deadline. After this, no changes to main except deployment config." },
@@ -597,10 +597,11 @@ function load() {
   for (const g of S.groups) for (const it of g.items) if (/^w-/.test(it.id)) delete it.url;
   const before = S.seen.length;
   /* 12/7 update: refresh milestone notes in saved lists and tick 2B. */
-  if (!S.seen.includes("upd-1207c")) {
-    S.seen.push("upd-1207c");
+  if (!S.seen.includes("upd-1214")) {
+    S.seen.push("upd-1214");
     S.checked.m2b = true;
     S.checked.m2c = true;
+    S.checked.m2d = true;
     const fresh = {};
     for (const sg of SEED) for (const it of sg.items) fresh[it.id] = it;
     for (const g of S.groups) for (const it of g.items) {
