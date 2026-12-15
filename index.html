@@ -344,7 +344,8 @@ const SEED = [
       { id: "m2e", name: "Milestone 2E — Testing and debugging", due: "Mon 12/14", level: "urgent" },
       { id: "m2f", name: "Milestone 2F — Submit codebase and tracker", due: "Mon 12/14, 5:30 PM", level: "urgent",
         note: "Drop deadline. After this, no changes to main except deployment config." },
-      { id: "m3a", name: "Milestone 3A — Deployment", due: "Wed 12/16" },
+      { id: "m3a", name: "Milestone 3A — Deployment", due: "Wed 12/16",
+        note: "Done 12/14: live at ahadhashmani.github.io/fuellog, auto-deployed by GitHub Actions on every push to main." },
       { id: "m3b", name: "Milestone 3B — Presentation outline", due: "Wed 12/16" },
       { id: "m3c", name: "Milestone 3C — Formal presentation", due: "Mon 1/4" },
       { id: "m3d", name: "Milestone 3D — 1:1 technical review", due: "Wed 1/6" }
@@ -597,15 +598,16 @@ function load() {
   for (const g of S.groups) for (const it of g.items) if (/^w-/.test(it.id)) delete it.url;
   const before = S.seen.length;
   /* 12/7 update: refresh milestone notes in saved lists and tick 2B. */
-  if (!S.seen.includes("upd-1214")) {
-    S.seen.push("upd-1214");
+  if (!S.seen.includes("upd-1214b")) {
+    S.seen.push("upd-1214b");
+    S.checked.m3a = true;
     S.checked.m2b = true;
     S.checked.m2c = true;
     S.checked.m2d = true;
     const fresh = {};
     for (const sg of SEED) for (const it of sg.items) fresh[it.id] = it;
     for (const g of S.groups) for (const it of g.items) {
-      if (/^m2[abcd]$/.test(it.id) && fresh[it.id]) it.note = fresh[it.id].note;
+      if (/^(m2[abcd]|m3a)$/.test(it.id) && fresh[it.id]) it.note = fresh[it.id].note;
     }
   }
   addSeedItems();
